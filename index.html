@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<title>Regresión simple</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Regresión">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#1b1f24; --muted:#5d6670; --line:#e2e5e9;
+    --accent:#1f3a5f; --accent-soft:#e7eef7; --ok:#1d7a46; --ok-soft:#e5f4ec;
+    --bad:#a23b2a; --bad-soft:#fbeae6; --warn-soft:#fff6dd; --warn:#7a5a00;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101317; --card:#181c21; --ink:#e8ebef; --muted:#9aa3ad; --line:#2a3038;
+      --accent:#8fb4e3; --accent-soft:#1e2a3a; --ok:#6fd29b; --ok-soft:#15291f;
+      --bad:#f0907d; --bad-soft:#33201c; --warn-soft:#2e2814; --warn:#e6c66b;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);
+  }
+  header{background:var(--accent); color:#fff; padding:18px 16px 16px}
+  @media (prefers-color-scheme: dark){ header{background:#1e2a3a; color:var(--ink)} }
+  header h1{margin:0; font-size:20px; letter-spacing:.2px}
+  header p{margin:4px 0 0; font-size:13px; opacity:.85}
+  main{max-width:680px; margin:0 auto; padding:12px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); margin:12px 0; overflow:hidden}
+  .card > summary, .card > .head{
+    list-style:none; cursor:pointer; padding:14px 16px; font-weight:650; font-size:16px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .card > summary::-webkit-details-marker{display:none}
+  .card > summary::after{content:"▾"; color:var(--muted); font-size:14px; transition:transform .15s}
+  .card[open] > summary::after{transform:rotate(180deg)}
+  .card .body{padding:0 16px 16px}
+  .tag{font-size:12px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums}
+  label{display:block; font-size:13px; color:var(--muted); margin:10px 0 4px}
+  textarea, input, select{
+    width:100%; font:inherit; font-size:16px; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+  }
+  textarea{min-height:76px; resize:vertical; font-variant-numeric:tabular-nums}
+  textarea:focus, input:focus, select:focus{outline:2px solid var(--accent); outline-offset:0; border-color:transparent}
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+  .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px}
+  .seg button{border:0; background:transparent; color:var(--muted); font:inherit; font-size:14px; padding:9px 6px; border-radius:8px; font-weight:600}
+  .seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .btns{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .btn{border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; padding:9px 12px; border-radius:10px}
+  .hint{font-size:12.5px; color:var(--muted); margin:8px 0 0}
+  .msg{border-radius:10px; padding:10px 12px; margin:10px 0 0; font-size:14px}
+  .msg.err{background:var(--bad-soft); color:var(--bad)}
+  .msg.warn{background:var(--warn-soft); color:var(--warn)}
+  .kv{display:grid; grid-template-columns:auto 1fr; gap:6px 14px; align-items:baseline; font-variant-numeric:tabular-nums}
+  .kv dt{color:var(--muted); white-space:nowrap}
+  .kv dd{margin:0; text-align:right; font-weight:600; overflow-wrap:anywhere}
+  .eq{border-left:3px solid var(--accent-soft); padding:6px 0 6px 10px; margin:10px 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .eq .f{color:var(--muted); font-size:13.5px}
+  .eq .s{font-size:13.5px}
+  .eq .r{font-size:15px}
+  .eq .r b{color:var(--accent)}
+  .big{font-size:17px; font-weight:700; padding:10px 12px; background:var(--accent-soft); border-radius:10px; margin:10px 0; overflow-wrap:anywhere}
+  .verdict{border-radius:10px; padding:10px 12px; margin:10px 0; font-weight:600}
+  .verdict.yes{background:var(--ok-soft); color:var(--ok)}
+  .verdict.no{background:var(--bad-soft); color:var(--bad)}
+  .note{font-size:13px; color:var(--muted); margin:6px 0}
+  .tablewrap{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -16px; padding:0 16px}
+  table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13.5px}
+  th, td{padding:6px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+  th{color:var(--muted); font-weight:600}
+  tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
+  td:first-child, th:first-child{text-align:left; color:var(--muted)}
+  .fields{margin:4px 0 0; padding:0; list-style:none}
+  .fields li{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px}
+  .fields li:last-child{border-bottom:0}
+  .ok{color:var(--ok); font-weight:700}
+  .no{color:var(--bad); font-weight:700}
+  h3{font-size:14px; margin:16px 0 2px; color:var(--ink)}
+  .sub{font-size:13px; color:var(--muted); margin:0}
+  footer{max-width:680px; margin:0 auto; padding:4px 16px; font-size:12px; color:var(--muted)}
+  .ptable{margin-top:12px}
+  .phead, .prow{display:grid; grid-template-columns:24px 1fr 1fr 32px; gap:8px; align-items:center}
+  .phead{font-size:13px; color:var(--muted); font-weight:600; padding:0 0 6px}
+  .phead small{font-weight:400}
+  .prow{margin:0 0 8px}
+  .prow .idx{color:var(--muted); font-size:13px; text-align:center; font-variant-numeric:tabular-nums}
+  .prow input{padding:9px 10px; font-variant-numeric:tabular-nums}
+  .prow .del{border:0; background:transparent; color:var(--muted); font-size:22px; line-height:1; padding:4px 0; border-radius:8px}
+  .prow.empty .del{visibility:hidden}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Regresión simple</h1>
+  <p>Estadística Aplicada · Tema VII · fórmulas de la teoría de Dopazo</p>
+</header>
+
+<main>
+  <!-- DATOS -->
+  <section class="card" id="cardDatos">
+    <div class="head">Datos <span class="tag" id="tagN"></span></div>
+    <div class="body">
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="pares" class="on">Tengo los datos x, y</button>
+        <button type="button" data-mode="sumas">Tengo las sumatorias</button>
+      </div>
+
+      <div id="modePares">
+        <div class="ptable">
+          <div class="phead"><span>#</span><span>x <small>explicativa</small></span><span>y <small>a explicar</small></span><span></span></div>
+          <div id="rowsBox"></div>
+        </div>
+        <div class="btns" style="margin-top:4px">
+          <button class="btn" type="button" id="btnSign">± Cambiar signo</button>
+        </div>
+        <p class="hint">Una fila por cada par (x; y). Cuando completás la última fila se agrega otra sola. Decimales con coma o punto, sin punto de miles (2165, no 2.165). Para un número negativo, tocá la casilla y después «± Cambiar signo».</p>
+
+        <label for="model">Modelo</label>
+        <select id="model">
+          <option value="lin">Lineal: ŷ = b0 + b1·x</option>
+          <option value="dlog">Doble logarítmico: ln ŷ = b0 + b1·ln x</option>
+          <option value="loglin">Logarítmico lineal: ln ŷ = b0 + b1·x</option>
+          <option value="linlog">Lineal-logarítmico: ŷ = b0 + b1·ln x</option>
+        </select>
+      </div>
+
+      <div id="modeSumas" class="hidden">
+        <div class="row">
+          <div><label for="sn">n</label><input id="sn" autocomplete="off" placeholder="10"></div>
+          <div><label for="sx">Σx</label><input id="sx" autocomplete="off"></div>
+        </div>
+        <div class="row">
+          <div><label for="sx2">Σx²</label><input id="sx2" autocomplete="off"></div>
+          <div><label for="sy">Σy</label><input id="sy" autocomplete="off"></div>
+        </div>
+        <div class="row">
+          <div><label for="sy2">Σy²</label><input id="sy2" autocomplete="off"></div>
+          <div><label for="syx">Σyx</label><input id="syx" autocomplete="off"></div>
+        </div>
+        <p class="hint">Modelo lineal. Las sumatorias se usan tal cual las da el enunciado.</p>
+      </div>
+
+      <label for="dec">Decimales mostrados</label>
+      <select id="dec"><option>4</option><option selected>6</option><option>8</option></select>
+
+      <div class="btns">
+        <button class="btn" type="button" id="btnEj12">Cargar ej. 12 (para probar)</button>
+        <button class="btn" type="button" id="btnClear">Borrar</button>
+      </div>
+      <div id="msgs"></div>
+    </div>
+  </section>
+
+  <div id="results" class="hidden">
+    <!-- TABLA -->
+    <details class="card" id="cardTabla">
+      <summary>Tabla auxiliar</summary>
+      <div class="body"><div class="tablewrap" id="tabla"></div></div>
+    </details>
+
+    <!-- SUMAS -->
+    <details class="card" open>
+      <summary>Sumatorias y medias</summary>
+      <div class="body" id="sumas"></div>
+    </details>
+
+    <!-- RECTA -->
+    <details class="card" open>
+      <summary>Recta de mínimos cuadrados</summary>
+      <div class="body" id="recta"></div>
+    </details>
+
+    <!-- AJUSTE Y VALIDACION -->
+    <details class="card" open>
+      <summary>Validación del modelo: r y r²</summary>
+      <div class="body">
+        <div id="validA"></div>
+        <h3>Primer criterio: ¿existe relación lineal?</h3>
+        <p class="sub">H0) ρ = 0</p>
+        <label for="alpha">Riesgo α (error de tipo I)</label>
+        <input id="alpha" value="0,05" autocomplete="off">
+        <div id="valid"></div>
+      </div>
+    </details>
+
+    <!-- RHO -->
+    <details class="card">
+      <summary>Fuerza de la relación: ρ y ρ²</summary>
+      <div class="body">
+        <div class="row">
+          <div><label for="confRho">Confianza (1 − α)</label><input id="confRho" value="0,95" autocomplete="off"></div>
+          <div><label for="alphaRho">Riesgo α</label><input id="alphaRho" value="0,05" autocomplete="off"></div>
+        </div>
+        <div id="rho"></div>
+      </div>
+    </details>
+
+    <!-- BETA1 -->
+    <details class="card">
+      <summary>Contribución marginal: β1</summary>
+      <div class="body">
+        <p class="hint" style="margin-top:0">Esta sección es para la pendiente. Para un intervalo de y en un valor de x (como el ej. 1c), usá «Estimar y para un valor x0», más abajo.</p>
+        <h3>Estimación</h3>
+        <div class="row">
+          <div><label for="confB1">Confianza (1 − α)</label><input id="confB1" value="0,95" autocomplete="off"></div>
+          <div><label for="alphaB1i">Riesgo α</label><input id="alphaB1i" value="0,05" autocomplete="off"></div>
+        </div>
+        <label for="tipoB1">Tipo</label>
+        <select id="tipoB1"><option value="bi">Bilateral (usa α/2)</option><option value="min">Mínimo (usa α entero)</option><option value="max">Máximo (usa α entero)</option></select>
+        <div id="b1ic"></div>
+
+        <h3>Ensayo de hipótesis</h3>
+        <div class="row">
+          <div><label for="b10">β10 (valor de la hipótesis)</label><input id="b10" value="0" autocomplete="off"></div>
+          <div><label for="alphaB1">Riesgo α (error de tipo I)</label><input id="alphaB1" value="0,05" autocomplete="off"></div>
+        </div>
+        <label for="casoB1">Caso</label>
+        <select id="casoB1"><option value="I">Caso I: H0) β1 ≤ β10</option><option value="II">Caso II: H0) β1 ≥ β10</option></select>
+        <p class="hint">Caso I para probar que la pendiente es mayor que β10; Caso II para probar que es menor.</p>
+        <div id="b1test"></div>
+      </div>
+    </details>
+
+    <!-- X0 -->
+    <details class="card" open>
+      <summary>Estimar y para un valor x0</summary>
+      <div class="body">
+        <div class="row">
+          <div><label for="x0">x0</label><input id="x0" autocomplete="off" placeholder="10"></div>
+          <div><label for="tipoX0">Tipo</label>
+            <select id="tipoX0"><option value="bi">Bilateral (α/2)</option><option value="min">Mínimo (α)</option><option value="max">Máximo (α)</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="confX0">Confianza (1 − α)</label><input id="confX0" value="0,95" autocomplete="off"></div>
+          <div><label for="alphaX0">Riesgo α</label><input id="alphaX0" value="0,05" autocomplete="off"></div>
+        </div>
+        <p class="hint">x0 en las unidades originales del problema: la app aplica el logaritmo si el modelo lo usa.</p>
+        <div id="x0out"></div>
+      </div>
+    </details>
+  </div>
+</main>
+<footer>Las cuentas internas usan todos los decimales; los valores mostrados están redondeados. En el examen, escribí siempre la fórmula antes del resultado.</footer>
+
+<script>
+/*CORE-START*/
+const Core = (() => {
+  // ---------- parseo ----------
+  function parseNum(tok) {
+    if (tok === undefined || tok === null) return NaN;
+    let t = String(tok).trim();
+    if (!t) return NaN;
+    let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
+    t = t.replace(/\u2212/g, '-').replace(/%$/, '');
+    if (t.includes(',') && t.includes('.')) return NaN;
+    t = t.replace(',', '.');
+    if ((t.match(/\./g) || []).length > 1) return NaN;
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return NaN;
+    const v = Number(t);
+    return neg ? -v : v;
+  }
+  function parseList(str) {
+    const toks = String(str || '').trim().split(/[\s;]+/).filter(Boolean);
+    const vals = [], bad = [];
+    for (const tk of toks) { const v = parseNum(tk); if (isFinite(v)) vals.push(v); else bad.push(tk); }
+    return { vals, bad };
+  }
+  function parseProb(str) {
+    let v = parseNum(str);
+    if (!isFinite(v)) return NaN;
+    if (v > 1) v = v / 100;
+    return v;
+  }
+
+  // ---------- distribuciones ----------
+  function lnGamma(z) {
+    const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+    z -= 1; let x = c[0];
+    for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+    const t = z + g + 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betacf(a, b, x) {
+    const MAXIT = 300, EPS = 1e-15, FPMIN = 1e-300;
+    let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      const m2 = 2 * m;
+      let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+  function ibeta(x, a, b) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function tCDF(t, df) {
+    const x = df / (df + t * t);
+    const p = 0.5 * ibeta(x, df / 2, 0.5);
+    return t > 0 ? 1 - p : p;
+  }
+  function tInv(p, df) {
+    let lo = -1e5, hi = 1e5;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2;
+      if (tCDF(mid, df) < p) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function normInv(p) {
+    const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    const pl = 0.02425, ph = 1 - pl; let q, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+    if (p <= ph) { q = p - 0.5; r = q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+    q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+
+  // ---------- modelos ----------
+  const MODELS = {
+    lin:    { lx: false, ly: false, X: 'x',    Y: 'y' },
+    dlog:   { lx: true,  ly: true,  X: 'ln x', Y: 'ln y' },
+    loglin: { lx: false, ly: true,  X: 'x',    Y: 'ln y' },
+    linlog: { lx: true,  ly: false, X: 'ln x', Y: 'y' }
+  };
+
+  function sumsFromPairs(xs, ys, modelKey) {
+    const m = MODELS[modelKey];
+    const rows = [];
+    let Sx = 0, Sy = 0, Sx2 = 0, Sy2 = 0, Syx = 0;
+    for (let i = 0; i < xs.length; i++) {
+      const X = m.lx ? Math.log(xs[i]) : xs[i];
+      const Y = m.ly ? Math.log(ys[i]) : ys[i];
+      rows.push({ x: xs[i], y: ys[i], X, Y, X2: X * X, Y2: Y * Y, XY: X * Y });
+      Sx += X; Sy += Y; Sx2 += X * X; Sy2 += Y * Y; Syx += X * Y;
+    }
+    return { n: xs.length, Sx, Sy, Sx2, Sy2, Syx, rows };
+  }
+
+  function analyze(s) {
+    const n = s.n, xm = s.Sx / n, ym = s.Sy / n;
+    const Sxx = s.Sx2 - n * xm * xm;
+    const Sxy = s.Syx - n * xm * ym;
+    const Syy = s.Sy2 - n * ym * ym;
+    const b1 = Sxy / Sxx;
+    const b0 = ym - b1 * xm;
+    const SCR = s.Sy2 - b0 * s.Sy - b1 * s.Syx;
+    const SCT = Syy;
+    const SCE = b0 * s.Sy + b1 * s.Syx - n * ym * ym;
+    const S2 = SCR / (n - 2);
+    const S = Math.sqrt(Math.max(S2, 0));
+    const Sb1 = S / Math.sqrt(Sxx);
+    const r = Sxy / Math.sqrt(Sxx * Syy);
+    const r2 = r * r;
+    const t = b1 / Sb1;
+    const b1o = s.Syx / s.Sx2;
+    return { n, xm, ym, Sxx, Sxy, Syy, b1, b0, SCR, SCT, SCE, S2, S, Sb1, r, r2, t, b1o };
+  }
+
+  function rhoCI(r, n, conf) {
+    const alpha = 1 - conf;
+    const Z = 0.5 * Math.log((1 + r) / (1 - r));
+    const z = normInv(1 - alpha / 2);
+    const h = z / Math.sqrt(n - 3);
+    const Zmin = Z - h, Zmax = Z + h;
+    const back = v => (Math.exp(2 * v) - 1) / (Math.exp(2 * v) + 1);
+    const A = back(Zmin), B = back(Zmax);
+    let A2, B2;
+    if (A >= 0) { A2 = A * A; B2 = B * B; }
+    else if (B <= 0) { A2 = B * B; B2 = A * A; }
+    else { A2 = 0; B2 = Math.max(A * A, B * B); }
+    return { Z, z, h, Zmin, Zmax, A, B, A2, B2 };
+  }
+
+  function b1Interval(a, conf, tipo) {
+    const alpha = 1 - conf, df = a.n - 2;
+    const p = tipo === 'bi' ? 1 - alpha / 2 : 1 - alpha;
+    const t = tInv(p, df);
+    const half = t * a.Sb1;
+    return { p, df, t, half, A: a.b1 - half, B: a.b1 + half };
+  }
+
+  function b1Test(a, b10, caso, alpha) {
+    const df = a.n - 2, p = 1 - alpha;
+    const t = tInv(p, df);
+    const crit = caso === 'I' ? b10 + t * a.Sb1 : b10 - t * a.Sb1;
+    const reject = caso === 'I' ? a.b1 > crit : a.b1 < crit;
+    return { df, p, t, crit, reject };
+  }
+
+  function x0Interval(a, X0, conf, tipo) {
+    const alpha = 1 - conf, df = a.n - 2;
+    const p = tipo === 'bi' ? 1 - alpha / 2 : 1 - alpha;
+    const t = tInv(p, df);
+    const y0 = a.b0 + a.b1 * X0;
+    const d2 = (X0 - a.xm) * (X0 - a.xm);
+    const qm = 1 / a.n + d2 / a.Sxx;
+    const qp = 1 + qm;
+    const hm = t * a.S * Math.sqrt(qm);
+    const hp = t * a.S * Math.sqrt(qp);
+    return { p, df, t, y0, d2, qm, qp, hm, hp,
+      mean: { A: y0 - hm, B: y0 + hm }, pred: { A: y0 - hp, B: y0 + hp } };
+  }
+
+  return { parseNum, parseList, parseProb, tCDF, tInv, normInv, MODELS, sumsFromPairs, analyze, rhoCI, b1Interval, b1Test, x0Interval };
+})();
+/*CORE-END*/
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  let mode = 'pares';
+  let DEC = 6;
+
+  function fmt(v, d) {
+    if (d === undefined) d = DEC;
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (v !== 0 && Math.abs(v) < Math.pow(10, -d)) return v.toExponential(3).replace('.', ',');
+    const s = Math.abs(v).toFixed(d);
+    let [ent, dec] = s.split('.');
+    ent = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const out = ent + (dec ? ',' + dec : '');
+    return (v < 0 && Number(s) !== 0 ? '-' : '') + out;
+  }
+  function fp(p) { // probabilidad corta: 0,95 / 0,975
+    let s = (Math.round(p * 1e6) / 1e6).toString().replace('.', ',');
+    return s;
+  }
+  function par(v) { return v < 0 ? '(' + fmt(v) + ')' : fmt(v); }
+  function pct(v) { return fmt(v * 100, 2) + '%'; }
+  function eq(lhs, formula, subst, result) {
+    return '<div class="eq">' +
+      '<div class="f">' + lhs + ' = ' + formula + '</div>' +
+      (subst ? '<div class="s">= ' + subst + '</div>' : '') +
+      '<div class="r">= <b>' + result + '</b></div></div>';
+  }
+  function kv(items) {
+    return '<dl class="kv">' + items.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+  }
+  function msg(text, kind) { return '<div class="msg ' + (kind || 'err') + '">' + text + '</div>'; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  let lastInput = null;
+  function rowEls() { return Array.from($('rowsBox').children); }
+  function renumber() {
+    rowEls().forEach((r, i) => {
+      r.querySelector('.idx').textContent = i + 1;
+      const empty = !r.querySelector('.cx').value.trim() && !r.querySelector('.cy').value.trim();
+      r.classList.toggle('empty', empty);
+    });
+  }
+  function addRow(x, y) {
+    const r = document.createElement('div');
+    r.className = 'prow';
+    r.innerHTML = '<span class="idx"></span>' +
+      '<input class="cx" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="x">' +
+      '<input class="cy" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="y">' +
+      '<button class="del" type="button" aria-label="Borrar fila">×</button>';
+    const cx = r.querySelector('.cx'), cy = r.querySelector('.cy');
+    cx.value = x || ''; cy.value = y || '';
+    [cx, cy].forEach(el => {
+      el.addEventListener('input', () => { ensureTrailing(); renumber(); schedule(); });
+      el.addEventListener('focus', () => { lastInput = el; });
+    });
+    cx.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cy.focus(); } });
+    cy.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault(); ensureTrailing();
+        const next = r.nextElementSibling; if (next) next.querySelector('.cx').focus();
+      }
+    });
+    r.querySelector('.del').addEventListener('click', () => {
+      r.remove(); ensureTrailing(); renumber(); render();
+    });
+    $('rowsBox').appendChild(r);
+    return r;
+  }
+  function ensureTrailing() {
+    const rows = rowEls(), last = rows[rows.length - 1];
+    if (!last || last.querySelector('.cx').value.trim() || last.querySelector('.cy').value.trim()) addRow();
+  }
+  function setRows(pairs) {
+    $('rowsBox').innerHTML = '';
+    (pairs || []).forEach(([x, y]) => addRow(x, y));
+    ensureTrailing(); renumber();
+  }
+
+  function save() {
+    try {
+      const st = { mode, rows: rowEls().map(r => [r.querySelector('.cx').value, r.querySelector('.cy').value]).filter(p => p[0].trim() || p[1].trim()), model: $('model').value,
+        sn: $('sn').value, sx: $('sx').value, sx2: $('sx2').value, sy: $('sy').value, sy2: $('sy2').value, syx: $('syx').value,
+        dec: $('dec').value, alpha: $('alpha').value, confRho: $('confRho').value, alphaRho: $('alphaRho').value, alphaB1i: $('alphaB1i').value, alphaX0: $('alphaX0').value, confB1: $('confB1').value, tipoB1: $('tipoB1').value,
+        b10: $('b10').value, casoB1: $('casoB1').value, alphaB1: $('alphaB1').value, x0: $('x0').value, confX0: $('confX0').value, tipoX0: $('tipoX0').value };
+      localStorage.setItem('regsimple', JSON.stringify(st));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      const st = JSON.parse(localStorage.getItem('regsimple') || 'null');
+      if (!st) return;
+      for (const k of Object.keys(st)) { if (k !== 'mode' && k !== 'rows' && $(k)) $(k).value = st[k]; }
+      if (Array.isArray(st.rows)) setRows(st.rows);
+      setMode(st.mode || 'pares', true);
+    } catch (e) {}
+  }
+
+  function setMode(m, silent) {
+    mode = m;
+    document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('modePares').classList.toggle('hidden', m !== 'pares');
+    $('modeSumas').classList.toggle('hidden', m !== 'sumas');
+    if (!silent) render();
+  }
+
+  function render() {
+    DEC = Number($('dec').value) || 6;
+    const msgs = [];
+    let s = null, modelKey = 'lin';
+    if (mode === 'pares') {
+      modelKey = $('model').value;
+      const xs = [], ys = [], notes = [];
+      rowEls().forEach((r, k) => {
+        const tx = r.querySelector('.cx').value.trim(), ty = r.querySelector('.cy').value.trim();
+        if (!tx && !ty) return;
+        if (!tx || !ty) { notes.push('Fila ' + (k + 1) + ': falta ' + (!tx ? 'x' : 'y') + ' (no se cuenta).'); return; }
+        const vx = Core.parseNum(tx), vy = Core.parseNum(ty);
+        if (!isFinite(vx)) msgs.push(msg('Fila ' + (k + 1) + ': no entendí x = ' + esc(tx)));
+        if (!isFinite(vy)) msgs.push(msg('Fila ' + (k + 1) + ': no entendí y = ' + esc(ty)));
+        if (isFinite(vx) && isFinite(vy)) { xs.push(vx); ys.push(vy); }
+      });
+      $('tagN').textContent = xs.length ? 'n = ' + xs.length : '';
+      const m = Core.MODELS[modelKey];
+      if (m.lx && xs.some(v => v <= 0)) msgs.push(msg('El modelo usa ln x y hay valores de x menores o iguales a 0.'));
+      if (m.ly && ys.some(v => v <= 0)) msgs.push(msg('El modelo usa ln y y hay valores de y menores o iguales a 0.'));
+      if (!msgs.length && xs.length >= 3) s = Core.sumsFromPairs(xs, ys, modelKey);
+      else if (!msgs.length && xs.length > 0) msgs.push(msg('Hacen falta al menos 3 pares de datos.', 'warn'));
+      notes.forEach(t => msgs.push(msg(t, 'warn')));
+    } else {
+      $('tagN').textContent = '';
+      const vals = ['sn', 'sx', 'sx2', 'sy', 'sy2', 'syx'].map(id => Core.parseNum($(id).value));
+      if (vals.every(v => isFinite(v))) {
+        const [n, Sx, Sx2, Sy, Sy2, Syx] = vals;
+        if (n < 3 || Math.round(n) !== n) msgs.push(msg('n tiene que ser un entero mayor o igual a 3.'));
+        else s = { n, Sx, Sx2, Sy, Sy2, Syx, rows: null };
+      } else if (vals.some(v => isFinite(v))) {
+        msgs.push(msg('Completá las seis casillas para calcular.', 'warn'));
+      }
+    }
+
+    let a = null;
+    if (s) {
+      a = Core.analyze(s);
+      if (!(a.Sxx > 0)) { msgs.push(msg('Todos los x son iguales (Σx² − n·x̄² = 0): no se puede ajustar una recta.')); a = null; }
+      else if (!(a.Syy > 0)) { msgs.push(msg('Todos los y son iguales: no hay variación para explicar.')); a = null; }
+    }
+    $('msgs').innerHTML = msgs.join('');
+    $('results').classList.toggle('hidden', !a);
+    save();
+    if (!a) return;
+
+    const m = Core.MODELS[modelKey];
+    const X = m.X, Y = m.Y;
+    const n = a.n;
+    const usesLogs = m.lx || m.ly;
+
+    // ---- tabla ----
+    $('cardTabla').classList.toggle('hidden', !s.rows);
+    if (s.rows) {
+      const cols = ['x', 'y'];
+      if (m.lx) cols.push('ln x');
+      if (m.ly) cols.push('ln y');
+      const sq = v => v.includes(' ') ? '(' + v + ')²' : v + '²';
+      let h = '<table><thead><tr><th>i</th>' + cols.map(c => '<th>' + c + '</th>').join('') +
+        '<th>' + sq(X) + '</th><th>' + sq(Y) + '</th><th>' + Y + '·' + X + '</th></tr></thead><tbody>';
+      s.rows.forEach((r, i) => {
+        h += '<tr><td>' + (i + 1) + '</td><td>' + fmt(r.x) + '</td><td>' + fmt(r.y) + '</td>' +
+          (m.lx ? '<td>' + fmt(r.X) + '</td>' : '') + (m.ly ? '<td>' + fmt(r.Y) + '</td>' : '') +
+          '<td>' + fmt(r.X2) + '</td><td>' + fmt(r.Y2) + '</td><td>' + fmt(r.XY) + '</td></tr>';
+      });
+      const sumX = s.rows.reduce((t, r) => t + r.x, 0), sumY = s.rows.reduce((t, r) => t + r.y, 0);
+      h += '</tbody><tfoot><tr><td>Σ</td><td>' + fmt(sumX) + '</td><td>' + fmt(sumY) + '</td>' +
+        (m.lx ? '<td>' + fmt(s.Sx) + '</td>' : '') + (m.ly ? '<td>' + fmt(s.Sy) + '</td>' : '') +
+        '<td>' + fmt(s.Sx2) + '</td><td>' + fmt(s.Sy2) + '</td><td>' + fmt(s.Syx) + '</td></tr></tfoot></table>';
+      $('tabla').innerHTML = h;
+    }
+
+    // ---- sumas ----
+    const tx = usesLogs ? '<p class="note">Con este modelo, en todas las fórmulas <b>x</b> representa ' + X + ' e <b>y</b> representa ' + Y + '.</p>' : '';
+    $('sumas').innerHTML = tx + kv([
+      ['n', n],
+      ['Σx', fmt(s.Sx)], ['x̄ = Σx / n', fmt(a.xm)],
+      ['Σy', fmt(s.Sy)], ['ȳ = Σy / n', fmt(a.ym)],
+      ['Σx²', fmt(s.Sx2)], ['Σy²', fmt(s.Sy2)], ['Σyx', fmt(s.Syx)],
+      ['Σx² − n·x̄²', fmt(a.Sxx)], ['Σyx − n·x̄·ȳ', fmt(a.Sxy)], ['Σy² − n·ȳ²', fmt(a.Syy)]
+    ]);
+
+    // ---- recta ----
+    let rh = '<p class="sub">Método de los cuadrados mínimos.</p>';
+    rh += eq('b1', '(Σyx − n·ȳ·x̄) / (Σx² − n·x̄²)',
+      '(' + fmt(s.Syx) + ' − ' + n + '·' + par(a.ym) + '·' + par(a.xm) + ') / (' + fmt(s.Sx2) + ' − ' + n + '·' + par(a.xm) + '²)',
+      fmt(a.b1));
+    rh += eq('b0', 'ȳ − b1·x̄', fmt(a.ym) + ' − ' + par(a.b1) + '·' + par(a.xm), fmt(a.b0));
+    const lhsY = m.ly ? 'ln ŷ' : 'ŷ';
+    const rhsX = m.lx ? 'ln x' : 'x';
+    rh += '<div class="big">' + lhsY + ' = ' + fmt(a.b0) + (a.b1 < 0 ? ' − ' : ' + ') + fmt(Math.abs(a.b1)) + '·' + rhsX + '</div>';
+    if (modelKey === 'lin') {
+      rh += '<p class="note"><b>b1:</b> por cada unidad adicional de x, y cambia en promedio ' + fmt(a.b1) + '. <b>b0:</b> valor de y cuando x = 0.</p>';
+      rh += '<h3>Recta por el origen (b0 = 0)</h3><p class="sub">Solo si por lógica y = 0 cuando x = 0.</p>';
+      rh += eq('b1', 'Σyx / Σx²', fmt(s.Syx) + ' / ' + fmt(s.Sx2), fmt(a.b1o));
+      rh += '<div class="big">ŷ = ' + fmt(a.b1o) + '·x</div>';
+    } else if (modelKey === 'dlog') {
+      const A0 = Math.exp(a.b0);
+      rh += eq('a', 'e^' + par(a.b0), '', fmt(A0));
+      rh += '<div class="big">ŷ = ' + fmt(A0) + '·x^' + par(a.b1) + '</div>';
+      rh += '<p class="note"><b>Elasticidad:</b> si x aumenta un 1%, y cambia un ' + fmt(a.b1, 4) + '%.</p>';
+    } else if (modelKey === 'loglin') {
+      const A0 = Math.exp(a.b0), A1 = Math.exp(a.b1);
+      rh += eq('a', 'e^' + par(a.b0), '', fmt(A0));
+      rh += eq('e^b1', 'e^' + par(a.b1), '', fmt(A1));
+      rh += '<div class="big">ŷ = ' + fmt(A0) + '·' + fmt(A1) + '^x</div>';
+      rh += '<p class="note"><b>b1·100:</b> si x aumenta 1 unidad, y cambia un ' + fmt(a.b1 * 100, 4) + '%.</p>';
+    } else if (modelKey === 'linlog') {
+      rh += '<p class="note"><b>b1/100:</b> si x aumenta un 1%, y cambia en ' + fmt(a.b1 / 100) + ' unidades.</p>';
+    }
+    $('recta').innerHTML = rh;
+
+    // ---- validacion ----
+    const alpha = Core.parseProb($('alpha').value);
+    const absr = Math.abs(a.r);
+    let vhA = '';
+    vhA += eq('r', '(Σyx − n·ȳ·x̄) / √[(Σx² − n·x̄²)·(Σy² − n·ȳ²)]', fmt(a.Sxy) + ' / √(' + fmt(a.Sxx) + '·' + fmt(a.Syy) + ')', fmt(a.r));
+    vhA += eq('r²', 'r²', par(a.r) + '²', fmt(a.r2) + ' (' + pct(a.r2) + ')');
+    vhA += '<p class="note">' + X + ' explica aproximadamente el ' + pct(a.r2) + ' de ' + Y + '.</p>';
+
+    let vh = '';
+    if (absr >= 1) {
+      vh += msg('r = ±1: el ajuste es perfecto (1 − r² = 0) y el estadístico t no se puede calcular.', 'warn');
+    } else if (isFinite(alpha) && alpha > 0 && alpha < 1) {
+      const tc = Core.tInv(1 - alpha, n - 2);
+      const tr = a.r / Math.sqrt((1 - a.r2) / (n - 2));
+      vh += '<p class="sub" style="margin-top:8px">α = ' + fp(alpha) + ' · Student con ν = n − 2 = ' + (n - 2) + '</p>';
+      vh += eq('t', 'r / √[(1 − r²) / (n − 2)]', par(a.r) + ' / √[(1 − ' + fmt(a.r2) + ') / ' + (n - 2) + ']', fmt(tr));
+      vh += eq('t(1−α; n−2)', 't(' + fp(1 - alpha) + '; ' + (n - 2) + ')', '', fmt(tc));
+      const rej = Math.abs(tr) > tc;
+      vh += '<div class="verdict ' + (rej ? 'yes' : 'no') + '">|t| = ' + fmt(Math.abs(tr)) + (rej ? ' > ' : ' ≤ ') + fmt(tc) + ' ⇒ ' +
+        (rej ? 'Se rechaza H0: existe relación lineal entre las variables.' : 'No se rechaza H0: no hay pruebas de relación lineal.') + '</div>';
+    } else {
+      vh += msg('Revisá el riesgo α (por ejemplo 0,05).', 'warn');
+    }
+
+    vh += '<h3>Segundo criterio: ¿es fuerte?</h3>';
+    vh += '<ul class="fields">' +
+      '<li><span>Condición necesaria |r| ≥ 0,7 (|r| = ' + fmt(absr, 4) + ')</span>' + (absr >= 0.7 ? '<span class="ok">Cumple</span>' : '<span class="no">No cumple</span>') + '</li>' +
+      [['Sociología o psicología', 0.4], ['Econometría', 0.6], ['Procesos físicos e industriales', 0.8], ['Cualquier campo', 0.9]]
+        .map(([k, th]) => '<li><span>' + k + ' (r² ≥ ' + fp(th) + ')</span>' + (a.r2 >= th ? '<span class="ok">Válido</span>' : '<span class="no">No</span>') + '</li>').join('') +
+      '</ul>';
+
+    vh += '<h3>Desvío de la regresión</h3><p class="sub">No se usa para validar: hace falta para β1 y para los intervalos de x0.</p>';
+    vh += eq('S²', '(Σy² − b0·Σy − b1·Σyx) / (n − 2)',
+      '(' + fmt(s.Sy2) + ' − ' + par(a.b0) + '·' + par(s.Sy) + ' − ' + par(a.b1) + '·' + par(s.Syx) + ') / ' + (n - 2), fmt(a.S2));
+    vh += eq('S', '√S²', '', fmt(a.S));
+    vh += '<p class="note">Control: SCR = SCT·(1 − r²) = ' + fmt(a.Syy) + '·(1 − ' + fmt(a.r2) + ') = ' + fmt(a.Syy * (1 - a.r2)) + ' (debe coincidir con ' + fmt(a.SCR) + ').</p>';
+    vh += eq('S_b1', 'S / √(Σx² − n·x̄²)', fmt(a.S) + ' / √' + fmt(a.Sxx), fmt(a.Sb1));
+    $('validA').innerHTML = vhA;
+    $('valid').innerHTML = vh;
+
+    // ---- rho ----
+    const confRho = Core.parseProb($('confRho').value);
+    let ph = '';
+    if (n <= 3) ph = msg('Hacen falta al menos 4 datos (se divide por √(n − 3)).', 'warn');
+    else if (!(confRho > 0 && confRho < 1)) ph = msg('Revisá el nivel de confianza (por ejemplo 0,95).', 'warn');
+    else if (absr >= 1) ph = msg('r = ±1: el ajuste es perfecto y el intervalo no se puede calcular.', 'warn');
+    else {
+      const c = Core.rhoCI(a.r, n, confRho);
+      ph += eq('Z', '½·ln[(1 + r)/(1 − r)]', '½·ln[(1 + ' + par(a.r) + ')/(1 − ' + par(a.r) + ')]', fmt(c.Z));
+      ph += eq('Z(1−α/2) / √(n − 3)', 'Z(' + fp(1 - (1 - confRho) / 2) + ') / √' + (n - 3), fmt(c.z) + ' / √' + (n - 3), fmt(c.h));
+      ph += kv([['Zmín = Z − ' + fmt(c.h, 4), fmt(c.Zmin)], ['Zmáx = Z + ' + fmt(c.h, 4), fmt(c.Zmax)]]);
+      ph += eq('A', '(e^(2·Zmín) − 1) / (e^(2·Zmín) + 1)', '', fmt(c.A));
+      ph += eq('B', '(e^(2·Zmáx) − 1) / (e^(2·Zmáx) + 1)', '', fmt(c.B));
+      ph += '<div class="big">P(' + fmt(c.A) + ' ≤ ρ ≤ ' + fmt(c.B) + ') = ' + fp(confRho) + '</div>';
+      ph += '<h3>Influencia porcentual ρ²</h3><p class="sub">Se elevan al cuadrado los límites de ρ (en orden).</p>';
+      ph += '<div class="big">P(' + fmt(c.A2) + ' ≤ ρ² ≤ ' + fmt(c.B2) + ') = ' + fp(confRho) + '</div>';
+      ph += '<p class="note">Entre el ' + pct(c.A2) + ' y el ' + pct(c.B2) + ', con r² = ' + pct(a.r2) + '.</p>';
+    }
+    $('rho').innerHTML = ph;
+
+    // ---- beta1 ----
+    const confB1 = Core.parseProb($('confB1').value), tipoB1 = $('tipoB1').value;
+    let bh = '';
+    if (!(confB1 > 0 && confB1 < 1)) bh = msg('Revisá el nivel de confianza (por ejemplo 0,95).', 'warn');
+    else {
+      const c = Core.b1Interval(a, confB1, tipoB1);
+      const tl = 't(' + fp(c.p) + '; ' + c.df + ')';
+      if (tipoB1 === 'bi') {
+        bh += eq('B; A', 'b1 ± t(1−α/2; n−2)·S_b1', par(a.b1) + ' ± ' + fmt(c.t) + '·' + fmt(a.Sb1), fmt(a.b1) + ' ± ' + fmt(c.half));
+        bh += '<p class="note">' + tl + ' = ' + fmt(c.t) + '</p>';
+        bh += '<div class="big">P(' + fmt(c.A) + ' ≤ β1 ≤ ' + fmt(c.B) + ') = ' + fp(confB1) + '</div>';
+      } else if (tipoB1 === 'min') {
+        bh += eq('A', 'b1 − t(1−α; n−2)·S_b1', par(a.b1) + ' − ' + fmt(c.t) + '·' + fmt(a.Sb1), fmt(c.A));
+        bh += '<p class="note">' + tl + ' = ' + fmt(c.t) + '</p>';
+        bh += '<div class="big">P(β1 ≥ ' + fmt(c.A) + ') = ' + fp(confB1) + '</div>';
+      } else {
+        bh += eq('B', 'b1 + t(1−α; n−2)·S_b1', par(a.b1) + ' + ' + fmt(c.t) + '·' + fmt(a.Sb1), fmt(c.B));
+        bh += '<p class="note">' + tl + ' = ' + fmt(c.t) + '</p>';
+        bh += '<div class="big">P(β1 ≤ ' + fmt(c.B) + ') = ' + fp(confB1) + '</div>';
+      }
+    }
+    if (bh && confB1 > 0 && confB1 < 1) {
+      const c = Core.b1Interval(a, confB1, tipoB1);
+      const pc = fp(confB1);
+      let txt = '';
+      const rng = (k, A, B) => tipoB1 === 'bi' ? ('entre ' + k(A) + ' y ' + k(B)) : (tipoB1 === 'min' ? ('como mínimo ' + k(A)) : ('como máximo ' + k(B)));
+      if (modelKey === 'lin') txt = 'Por cada unidad adicional de x, y cambia ' + rng(v => fmt(v), c.A, c.B) + ' unidades.';
+      else if (modelKey === 'dlog') txt = 'Si x aumenta un 1%, y cambia ' + rng(v => fmt(v, 4) + '%', c.A, c.B) + ' (elasticidad).';
+      else if (modelKey === 'loglin') txt = 'Si x aumenta 1 unidad, y cambia ' + rng(v => fmt(v * 100, 4) + '%', c.A, c.B) + '.';
+      else txt = 'Si x aumenta un 1%, y cambia ' + rng(v => fmt(v / 100), c.A, c.B) + ' unidades.';
+      bh += '<p class="note"><b>En términos de y:</b> ' + txt + ' Confianza ' + pc + '.</p>';
+    }
+    $('b1ic').innerHTML = bh;
+
+    const b10 = Core.parseNum($('b10').value), casoB1 = $('casoB1').value, alphaB1 = Core.parseProb($('alphaB1').value);
+    let th = '';
+    if (!isFinite(b10)) th = msg('Completá β10 (el valor de la hipótesis).', 'warn');
+    else if (!(alphaB1 > 0 && alphaB1 < 1)) th = msg('Revisá el riesgo α (por ejemplo 0,05).', 'warn');
+    else {
+      const c = Core.b1Test(a, b10, casoB1, alphaB1);
+      const signo = casoB1 === 'I' ? '+' : '−';
+      th += '<p class="sub">H0) β1 ' + (casoB1 === 'I' ? '≤ ' : '≥ ') + fmt(b10) + ' · α = ' + fp(alphaB1) + ' · Student con ν = ' + c.df + '</p>';
+      th += eq('b1c', 'β10 ' + signo + ' t(1−α; n−2)·S_b1', par(b10) + ' ' + signo + ' ' + fmt(c.t) + '·' + fmt(a.Sb1), fmt(c.crit));
+      th += '<p class="note">t(' + fp(c.p) + '; ' + c.df + ') = ' + fmt(c.t) + ' · CR: si b1 ' + (casoB1 === 'I' ? '>' : '<') + ' b1c ⇒ Rechazo H0</p>';
+      th += '<div class="verdict ' + (c.reject ? 'yes' : 'no') + '">b1 = ' + fmt(a.b1) + (casoB1 === 'I' ? (c.reject ? ' > ' : ' ≤ ') : (c.reject ? ' < ' : ' ≥ ')) + fmt(c.crit) + ' ⇒ ' +
+        (c.reject ? 'Se rechaza H0.' : 'No se rechaza H0.') + '</div>';
+    }
+    $('b1test').innerHTML = th;
+
+    // ---- x0 ----
+    const x0raw = Core.parseNum($('x0').value), confX0 = Core.parseProb($('confX0').value), tipoX0 = $('tipoX0').value;
+    let xh = '';
+    if (!isFinite(x0raw)) xh = '<p class="note">Cargá un valor de x0 para ver el estimador y los intervalos.</p>';
+    else if (m.lx && x0raw <= 0) xh = msg('El modelo usa ln x: x0 tiene que ser mayor que 0.');
+    else if (!(confX0 > 0 && confX0 < 1)) xh = msg('Revisá el nivel de confianza (por ejemplo 0,95).', 'warn');
+    else {
+      const X0 = m.lx ? Math.log(x0raw) : x0raw;
+      const c = Core.x0Interval(a, X0, confX0, tipoX0);
+      if (m.lx) xh += '<p class="note">ln x0 = ln ' + fmt(x0raw) + ' = ' + fmt(X0) + '</p>';
+      xh += eq((m.ly ? 'ln ŷ0' : 'ŷ0'), 'b0 + b1·x0', fmt(a.b0) + ' + ' + par(a.b1) + '·' + par(X0), fmt(c.y0));
+      if (m.ly) xh += '<p class="note">En unidades originales: ŷ0 = e^' + par(c.y0) + ' = <b>' + fmt(Math.exp(c.y0)) + '</b></p>';
+      const tl = 't(' + fp(c.p) + '; ' + c.df + ') = ' + fmt(c.t);
+      const x0lab = esc($('x0').value.trim());
+      const lim = (L, kind) => {
+        const varName = (kind === 'mean' ? (m.ly ? 'ln μy' : 'μy') : (m.ly ? 'ln y' : 'y')) + ' (x0 = ' + x0lab + ')';
+        let out;
+        if (tipoX0 === 'bi') out = 'P(' + fmt(L.A) + ' ≤ ' + varName + ' ≤ ' + fmt(L.B) + ') = ' + fp(confX0);
+        else if (tipoX0 === 'min') out = 'P(' + varName + ' ≥ ' + fmt(L.A) + ') = ' + fp(confX0);
+        else out = 'P(' + varName + ' ≤ ' + fmt(L.B) + ') = ' + fp(confX0);
+        let back = '';
+        if (m.ly) {
+          if (tipoX0 === 'bi') back = 'En unidades originales: entre ' + fmt(Math.exp(L.A)) + ' y ' + fmt(Math.exp(L.B));
+          else if (tipoX0 === 'min') back = 'En unidades originales: mínimo ' + fmt(Math.exp(L.A));
+          else back = 'En unidades originales: máximo ' + fmt(Math.exp(L.B));
+        }
+        return '<div class="big">' + out + '</div>' + (back ? '<p class="note"><b>' + back + '</b> (se aplica e^ a los límites).</p>' : '');
+      };
+      const tq = tipoX0 === 'bi' ? 't(1−α/2; n−2)' : 't(1−α; n−2)';
+      xh += '<p class="note">' + tl + ' · (x0 − x̄)² = ' + fmt(c.d2) + '</p>';
+      xh += '<h3>Valor promedio (ley promedio)</h3><p class="sub">"Promedio", "medio".</p>';
+      xh += eq('semiamplitud', tq + '·S·√[1/n + (x0 − x̄)²/(Σx² − n·x̄²)]',
+        fmt(c.t) + '·' + fmt(a.S) + '·√[1/' + n + ' + ' + fmt(c.d2) + '/' + fmt(a.Sxx) + ']', fmt(c.hm));
+      xh += lim(c.mean, 'mean');
+      xh += '<h3>Valor puntual (predicción)</h3><p class="sub">"Un día", "un mes", "pronóstico", "la semana entrante".</p>';
+      xh += eq('semiamplitud', tq + '·S·√[1 + 1/n + (x0 − x̄)²/(Σx² − n·x̄²)]',
+        fmt(c.t) + '·' + fmt(a.S) + '·√[1 + 1/' + n + ' + ' + fmt(c.d2) + '/' + fmt(a.Sxx) + ']', fmt(c.hp));
+      xh += lim(c.pred, 'pred');
+    }
+    $('x0out').innerHTML = xh;
+  }
+
+  const PAIRS = [['confRho', 'alphaRho'], ['confB1', 'alphaB1i'], ['confX0', 'alphaX0']];
+  function fmtP(v) { return String(Math.round(v * 1e6) / 1e6).replace('.', ','); }
+  function syncFrom(srcId, dstId) {
+    const v = Core.parseProb($(srcId).value);
+    if (v > 0 && v < 1) $(dstId).value = fmtP(1 - v);
+  }
+
+  let timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 120); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input, textarea').forEach(el => {
+      el.addEventListener('input', schedule);
+      el.addEventListener('focus', () => { lastInput = el; });
+    });
+    PAIRS.forEach(([c, al]) => {
+      $(c).addEventListener('input', () => syncFrom(c, al));
+      $(al).addEventListener('input', () => syncFrom(al, c));
+    });
+    const sign = $('btnSign');
+    sign.addEventListener('pointerdown', e => e.preventDefault());
+    sign.addEventListener('mousedown', e => e.preventDefault());
+    sign.addEventListener('click', () => {
+      const el = lastInput;
+      if (!el || !document.body.contains(el)) return;
+      const v = el.value.trim();
+      el.value = v.startsWith('-') ? v.slice(1) : (v.startsWith('(') ? v : '-' + v);
+      el.dispatchEvent(new Event('input'));
+      el.focus();
+    });
+    document.querySelectorAll('select').forEach(el => el.addEventListener('change', render));
+    document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('btnEj12').addEventListener('click', () => {
+      setMode('pares', true);
+      $('model').value = 'lin';
+      const ex = [6, 9, 10, 12, 14, 15, 18, 22, 26, 28, 33, 35], ey = [70, 68, 66, 55, 52, 50, 48, 44, 40, 37, 35, 30];
+      setRows(ex.map((v, k) => [String(v), String(ey[k])]));
+      $('b10').value = '-1'; $('casoB1').value = 'II'; $('x0').value = '10';
+      render();
+    });
+    $('btnClear').addEventListener('click', () => {
+      ['sn', 'sx', 'sx2', 'sy', 'sy2', 'syx', 'x0'].forEach(id => $(id).value = '');
+      setRows([]);
+      $('b10').value = '0';
+      render();
+    });
+    setRows([]);
+    load();
+    PAIRS.forEach(([c, al]) => syncFrom(c, al));
+    render();
+  });
+}
+</script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+</script>
+</body>
+</html>
