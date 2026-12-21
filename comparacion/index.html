@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<title>Comparación de dos poblaciones</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Comparación">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#1b1f24; --muted:#5d6670; --line:#e2e5e9;
+    --accent:#1f3a5f; --accent-soft:#e7eef7; --ok:#1d7a46; --ok-soft:#e5f4ec;
+    --bad:#a23b2a; --bad-soft:#fbeae6; --warn-soft:#fff6dd; --warn:#7a5a00;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101317; --card:#181c21; --ink:#e8ebef; --muted:#9aa3ad; --line:#2a3038;
+      --accent:#8fb4e3; --accent-soft:#1e2a3a; --ok:#6fd29b; --ok-soft:#15291f;
+      --bad:#f0907d; --bad-soft:#33201c; --warn-soft:#2e2814; --warn:#e6c66b;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px);
+  }
+  header{background:var(--accent); color:#fff; padding:18px 16px 16px}
+  @media (prefers-color-scheme: dark){ header{background:#1e2a3a; color:var(--ink)} }
+  header h1{margin:0; font-size:20px; letter-spacing:.2px}
+  header p{margin:4px 0 0; font-size:13px; opacity:.85}
+  main{max-width:680px; margin:0 auto; padding:12px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); margin:12px 0; overflow:hidden}
+  .card > summary, .card > .head{
+    list-style:none; cursor:pointer; padding:14px 16px; font-weight:650; font-size:16px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .card > summary::-webkit-details-marker{display:none}
+  .card > summary::after{content:"▾"; color:var(--muted); font-size:14px; transition:transform .15s}
+  .card[open] > summary::after{transform:rotate(180deg)}
+  .card .body{padding:0 16px 16px}
+  .tag{font-size:12px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums}
+  label{display:block; font-size:13px; color:var(--muted); margin:10px 0 4px}
+  textarea, input, select{
+    width:100%; font:inherit; font-size:16px; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+  }
+  textarea{min-height:76px; resize:vertical; font-variant-numeric:tabular-nums}
+  textarea:focus, input:focus, select:focus{outline:2px solid var(--accent); outline-offset:0; border-color:transparent}
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+  .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px}
+  .seg button{border:0; background:transparent; color:var(--muted); font:inherit; font-size:14px; padding:9px 6px; border-radius:8px; font-weight:600}
+  .seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .btns{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .btn{border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; padding:9px 12px; border-radius:10px}
+  .hint{font-size:12.5px; color:var(--muted); margin:8px 0 0}
+  .msg{border-radius:10px; padding:10px 12px; margin:10px 0 0; font-size:14px}
+  .msg.err{background:var(--bad-soft); color:var(--bad)}
+  .msg.warn{background:var(--warn-soft); color:var(--warn)}
+  .kv{display:grid; grid-template-columns:auto 1fr; gap:6px 14px; align-items:baseline; font-variant-numeric:tabular-nums}
+  .kv dt{color:var(--muted); white-space:nowrap}
+  .kv dd{margin:0; text-align:right; font-weight:600; overflow-wrap:anywhere}
+  .eq{border-left:3px solid var(--accent-soft); padding:6px 0 6px 10px; margin:10px 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .eq .f{color:var(--muted); font-size:13.5px}
+  .eq .s{font-size:13.5px}
+  .eq .r{font-size:15px}
+  .eq .r b{color:var(--accent)}
+  .big{font-size:17px; font-weight:700; padding:10px 12px; background:var(--accent-soft); border-radius:10px; margin:10px 0; overflow-wrap:anywhere}
+  .verdict{border-radius:10px; padding:10px 12px; margin:10px 0; font-weight:600}
+  .verdict.yes{background:var(--ok-soft); color:var(--ok)}
+  .verdict.no{background:var(--bad-soft); color:var(--bad)}
+  .note{font-size:13px; color:var(--muted); margin:6px 0}
+  .tablewrap{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -16px; padding:0 16px}
+  table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13.5px}
+  th, td{padding:6px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+  th{color:var(--muted); font-weight:600}
+  tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
+  td:first-child, th:first-child{text-align:left; color:var(--muted)}
+  .fields{margin:4px 0 0; padding:0; list-style:none}
+  .fields li{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px}
+  .fields li:last-child{border-bottom:0}
+  .ok{color:var(--ok); font-weight:700}
+  .no{color:var(--bad); font-weight:700}
+  h3{font-size:14px; margin:16px 0 2px; color:var(--ink)}
+  .sub{font-size:13px; color:var(--muted); margin:0}
+  footer{max-width:680px; margin:0 auto; padding:4px 16px; font-size:12px; color:var(--muted)}
+  .ptable{margin-top:12px}
+  .phead, .prow{display:grid; grid-template-columns:24px 1fr 1fr 32px; gap:8px; align-items:center}
+  .phead{font-size:13px; color:var(--muted); font-weight:600; padding:0 0 6px}
+  .phead small{font-weight:400}
+  .prow{margin:0 0 8px}
+  .prow .idx{color:var(--muted); font-size:13px; text-align:center; font-variant-numeric:tabular-nums}
+  .prow input{padding:9px 10px; font-variant-numeric:tabular-nums}
+  .prow .del{border:0; background:transparent; color:var(--muted); font-size:22px; line-height:1; padding:4px 0; border-radius:8px}
+  .prow.empty .del{visibility:hidden}
+  .hidden{display:none !important}
+</style>
+<style>
+  .seg.s3{grid-template-columns:1fr 1fr 1fr}
+  .txt{font-size:14px; margin:8px 0; line-height:1.5}
+  .txt b{font-weight:650}
+  .hyp{font-variant-numeric:tabular-nums; white-space:nowrap}
+  .grow, .ghead{display:grid; grid-template-columns:1fr 1fr .8fr 32px; gap:8px; align-items:center}
+  .ghead{font-size:13px; color:var(--muted); font-weight:600; padding:0 0 6px}
+  .grow{margin:0 0 8px}
+  .grow input{padding:9px 10px; font-variant-numeric:tabular-nums}
+  .grow .del{border:0; background:transparent; color:var(--muted); font-size:22px; line-height:1; padding:4px 0}
+  .grow.empty .del{visibility:hidden}
+  .poph{font-weight:650; font-size:14px; margin:14px 0 4px}
+  .mini{font-size:12.5px}
+  .mini th, .mini td{padding:4px 6px}
+  tr.hit td{background:var(--ok-soft)}
+  .box{border:1px solid var(--line); border-radius:10px; padding:4px 12px 10px; margin:12px 0}
+  .box > h3{margin-top:10px}
+  details.inner{border-top:1px dashed var(--line); margin-top:12px; padding-top:4px}
+  details.inner > summary{cursor:pointer; font-size:14px; font-weight:600; padding:8px 0; color:var(--accent)}
+  .pill{display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--accent-soft); color:var(--accent)}
+  sub{font-size:72%}
+</style>
+</head>
+<body>
+<header>
+  <h1>Comparación de dos poblaciones</h1>
+  <p>Desvíos iguales o distintos (Tema IV) y comparación de medias (Tema V) — como en la guía de la cátedra</p>
+</header>
+<main>
+
+<!-- ================= DATOS ================= -->
+<details class="card" open id="cData">
+  <summary>Datos <span class="tag" id="tagData"></span></summary>
+  <div class="body">
+    <div class="seg" id="segTipo">
+      <button data-v="ind">Muestras independientes</button>
+      <button data-v="pair">Muestras apareadas</button>
+    </div>
+    <p class="hint" id="hintTipo"></p>
+    <div class="row3">
+      <div><label for="nm0">Nombre 1</label><input id="nm0" data-k="nm0" placeholder="A"></div>
+      <div><label for="nm1">Nombre 2</label><input id="nm1" data-k="nm1" placeholder="B"></div>
+      <div><label for="unit">Unidad (opcional)</label><input id="unit" data-k="unit" placeholder="ej. kg"></div>
+    </div>
+
+    <div id="indBox">
+      <label>¿Cómo vienen los datos?</label>
+      <div class="seg s3" id="segModo">
+        <button data-v="val">Valores</button>
+        <button data-v="grp">Agrupados</button>
+        <button data-v="res">n, x̄ y S</button>
+      </div>
+      <div id="modeVal">
+        <div class="ptable">
+          <div class="phead"><span>#</span><span id="hv0">A</span><span id="hv1">B</span><span></span></div>
+          <div id="valRows"></div>
+        </div>
+        <p class="hint">Cada columna es una muestra (pueden tener distinto tamaño). Coma decimal. Si pegás una lista en una celda («6 – 4 – 5…» o una columna), se reparte en filas.</p>
+      </div>
+      <div id="modeGrp">
+        <p class="hint">Por cada población: límites de la clase y frecuencia. Se trabaja con la marca de clase (punto medio). Si dejás «Hasta» vacío, «Desde» se toma como el valor.</p>
+        <div class="poph" id="hg0">A</div>
+        <div class="ghead"><span>Desde</span><span>Hasta</span><span>f</span><span></span></div>
+        <div id="grpRows0"></div>
+        <div class="poph" id="hg1">B</div>
+        <div class="ghead"><span>Desde</span><span>Hasta</span><span>f</span><span></span></div>
+        <div id="grpRows1"></div>
+      </div>
+      <div id="modeRes">
+        <div class="poph" id="hr0">A</div>
+        <div class="row3">
+          <div><label>n</label><input inputmode="decimal" data-k="rn0"></div>
+          <div><label>x̄</label><input inputmode="decimal" data-k="rx0"></div>
+          <div><label>S</label><input inputmode="decimal" data-k="rs0"></div>
+        </div>
+        <div class="poph" id="hr1">B</div>
+        <div class="row3">
+          <div><label>n</label><input inputmode="decimal" data-k="rn1"></div>
+          <div><label>x̄</label><input inputmode="decimal" data-k="rx1"></div>
+          <div><label>S</label><input inputmode="decimal" data-k="rs1"></div>
+        </div>
+        <p class="hint">Para el Tema IV solo hacen falta n y S; x̄ se usa en la comparación de medias.</p>
+      </div>
+      <details class="inner" id="dSig">
+        <summary>El enunciado da desvíos poblacionales σ (opcional)</summary>
+        <div class="row3">
+          <div><label id="ls0">σ A</label><input inputmode="decimal" data-k="sg0"></div>
+          <div><label id="ls1">σ B</label><input inputmode="decimal" data-k="sg1"></div>
+          <div><label>α para verificarlos</label><input inputmode="decimal" data-k="aSig"></div>
+        </div>
+        <p class="hint">Como en el ej. 21 del Tema V: primero se verifica con χ² si los σ estipulados se pueden considerar conocidos. Si los dos se aceptan, las medias se comparan con Z.</p>
+      </details>
+    </div>
+
+    <div id="pairBox">
+      <label>¿Cómo vienen los datos?</label>
+      <div class="seg" id="segModoP">
+        <button data-v="pairs">Pares por unidad</button>
+        <button data-v="res">n, d̄ y S<sub>d</sub></button>
+      </div>
+      <div id="modePairs">
+        <div class="ptable">
+          <div class="phead"><span>#</span><span id="hp0">A</span><span id="hp1">B</span><span></span></div>
+          <div id="pairRows"></div>
+        </div>
+        <p class="hint">Cada fila es una unidad experimental (mismo individuo, trabajador, muestra…).</p>
+      </div>
+      <div id="modePRes">
+        <div class="row3">
+          <div><label>n (unidades)</label><input inputmode="decimal" data-k="pn"></div>
+          <div><label id="lpd">d̄ = x̄A − x̄B</label><input inputmode="decimal" data-k="pd"></div>
+          <div><label>S<sub>d</sub></label><input inputmode="decimal" data-k="psd"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div><label for="exSel">Cargar un ejercicio de la guía</label>
+        <select id="exSel">
+          <option value="">—</option>
+          <option value="v1">Tema V ej. 1 (NDMA, valores)</option>
+          <option value="v3">Tema V ej. 3 (hilandería, Welch)</option>
+          <option value="v6">Tema V ej. 6 (enconadoras, agrupados)</option>
+          <option value="v17">Tema V ej. 17 (apareadas)</option>
+          <option value="v21">Tema V ej. 21 (σ dados)</option>
+          <option value="iv2">Tema IV ej. 2 (Dural)</option>
+          <option value="iv3">Tema IV ej. 3 (novillos)</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:flex-end"><button class="btn" id="btnClear" style="width:100%">Borrar datos</button></div>
+    </div>
+    <div id="dataMsg"></div>
+  </div>
+</details>
+
+<!-- ================= PROCESAMIENTO ================= -->
+<details class="card" open id="cProc">
+  <summary>1 · Procesamiento de los datos</summary>
+  <div class="body"><div id="outProc"></div></div>
+</details>
+
+<!-- ================= F PREVIO ================= -->
+<details class="card" open id="cF">
+  <summary>2 · ¿Desvíos iguales o distintos? <span class="tag" id="tagF"></span></summary>
+  <div class="body">
+    <div class="row"><div><label>Riesgo para el F previo</label><input inputmode="decimal" data-k="aF"></div><div></div></div>
+    <p class="hint">La guía asume un 10% («Para averiguar el método de comparación de las medias poblacionales conviene asumir un riesgo del 10%») y pone arriba el S mayor.</p>
+    <div id="outF"></div>
+  </div>
+</details>
+
+<!-- ================= ENSAYO MEDIAS ================= -->
+<details class="card" open id="cT">
+  <summary>3 · Ensayo de comparación de medias <span class="tag" id="tagT"></span></summary>
+  <div class="body">
+    <div id="rowMet">
+      <label>Método</label>
+      <select data-k="met">
+        <option value="auto">Según el paso 2</option>
+        <option value="amal">Amalgamado (σ supuestos iguales)</option>
+        <option value="welch">Welch (σ probados distintos)</option>
+        <option value="known">σ conocidos (Z)</option>
+      </select>
+      <label>Parámetro δ</label><select data-k="ord" id="selOrd"></select>
+    </div>
+    <div id="rowOrdP"><label>Parámetro δ</label><select data-k="ordP" id="selOrdP"></select></div>
+    <label>¿Qué se quiere probar?</label>
+    <div class="seg" id="segTT">
+      <button data-v="dif">Una diferencia (δ₀)</button>
+      <button data-v="pct">Un porcentaje (h)</button>
+    </div>
+    <div class="row">
+      <div id="wD0"><label>δ₀</label><input inputmode="decimal" data-k="d0"></div>
+      <div id="wH"><label>h</label><input inputmode="decimal" data-k="h"></div>
+      <div><label>Riesgo α</label><input inputmode="decimal" data-k="a"></div>
+    </div>
+    <label>Caso</label>
+    <select data-k="caso">
+      <option value="I">I: H₀) δ ≤ δ₀ (probar que μ₁ supera)</option>
+      <option value="II">II: H₀) δ ≥ δ₀ (probar que μ₁ es menor)</option>
+      <option value="III">III: H₀) δ = δ₀ contra H₁) δ ≠ δ₀</option>
+    </select>
+    <p class="hint" id="hintT"></p>
+    <div id="outT"></div>
+    <div id="knownBeta" class="box">
+      <h3>Error de tipo II y tamaño de muestra (solo con σ conocidos)</h3>
+      <div class="row">
+        <div><label id="lD1">δ₁ (valor verdadero)</label><input inputmode="decimal" data-k="d1"></div>
+        <div><label>β deseado (para n)</label><input inputmode="decimal" data-k="bet"></div>
+      </div>
+      <div id="outKB"></div>
+    </div>
+  </div>
+</details>
+
+<!-- ================= ESTIMACIÓN δ ================= -->
+<details class="card" open id="cE">
+  <summary>4 · Estimación de la diferencia δ</summary>
+  <div class="body">
+    <div class="row">
+      <div><label>Confianza 1 − α</label><input inputmode="decimal" data-k="conf"></div>
+      <div><label>Tipo</label>
+        <div class="seg s3" id="segCI">
+          <button data-v="bi">Intervalo</button>
+          <button data-v="min">Mínima</button>
+          <button data-v="max">Máxima</button>
+        </div></div>
+    </div>
+    <p class="hint">«¿Qué diferencia mínima se puede garantizar con un 5% de riesgo?» → Mínima con confianza 0,95 (todo el riesgo de un lado).</p>
+    <div id="outE"></div>
+  </div>
+</details>
+
+<!-- ================= PORCENTAJE MÍNIMO ================= -->
+<details class="card" open id="cH">
+  <summary>5 · Porcentaje mínimo garantizado</summary>
+  <div class="body">
+    <div class="row"><div><label>Riesgo α</label><input inputmode="decimal" data-k="aH"></div><div></div></div>
+    <p class="hint">«¿Qué diferencia porcentual mínima se puede garantizar con un 5% de riesgo?» Usa el mismo δ del paso 3 (δ* = μ₁ − h·μ₂).</p>
+    <div id="outH"></div>
+  </div>
+</details>
+
+<!-- ================= TAMAÑO DE MUESTRA ================= -->
+<details class="card" open id="cN">
+  <summary>6 · Tamaño de muestra para un error de estimación</summary>
+  <div class="body">
+    <div class="row">
+      <div><label>Confianza 1 − α</label><input inputmode="decimal" data-k="nConf"></div>
+      <div><label>Error buscado</label>
+        <div class="seg" id="segNM">
+          <button data-v="k">Reducir</button>
+          <button data-v="e">Valor e</button>
+        </div></div>
+    </div>
+    <div class="row">
+      <div id="wNK"><label>Dividir el error actual por</label><input inputmode="decimal" data-k="nK"></div>
+      <div id="wNE"><label>e deseado</label><input inputmode="decimal" data-k="nE"></div>
+      <div></div>
+    </div>
+    <p class="hint">«Reducir el error a la mitad» → dividir por 2; «a la tercera parte» → por 3. Se trabaja con el mismo n en ambas poblaciones.</p>
+    <div id="outN"></div>
+  </div>
+</details>
+
+<!-- ================= TEMA IV ================= -->
+<details class="card" open id="cP">
+  <summary>7 · Relación entre desvíos φ (Tema IV)</summary>
+  <div class="body">
+    <div class="row">
+      <div><label>Relación</label><select data-k="phiOrd" id="selPhi"></select></div>
+      <div><label>φ₀ y φ₁ los escribo en escala de</label>
+        <div class="seg" id="segPhiSc">
+          <button data-v="sd">Desvíos φ</button>
+          <button data-v="var">Varianzas φ²</button>
+        </div></div>
+    </div>
+    <div class="box">
+      <h3>Ensayo de hipótesis</h3>
+      <div class="row">
+        <div><label id="lPhi0">φ₀</label><input inputmode="decimal" data-k="phi0"></div>
+        <div><label>Riesgo α</label><input inputmode="decimal" data-k="phiA"></div>
+      </div>
+      <label>Caso</label>
+      <select data-k="phiCaso">
+        <option value="I">I: H₀) φ ≤ φ₀ (probar que es mayor)</option>
+        <option value="II">II: H₀) φ ≥ φ₀ (probar que es menor)</option>
+        <option value="III">III: H₀) φ = φ₀ contra H₁) φ ≠ φ₀</option>
+      </select>
+      <p class="hint">«Disminuir el desvío en más de un 20%» → φ₀ = 0,8, caso II. «El desvío aumentó más de un 20%» → φ₀ = 1,2, caso I.</p>
+      <div id="outPT"></div>
+      <h3>Error de tipo II y tamaño de muestra</h3>
+      <div class="row">
+        <div><label id="lPhi1">φ₁ (valor verdadero)</label><input inputmode="decimal" data-k="phi1"></div>
+        <div><label>β deseado (para n)</label><input inputmode="decimal" data-k="phiB"></div>
+      </div>
+      <div id="outPB"></div>
+    </div>
+    <div class="box">
+      <h3>Estimación de la relación</h3>
+      <div class="row"><div><label>Confianza 1 − α</label><input inputmode="decimal" data-k="phiConf"></div><div></div></div>
+      <div id="outPE"></div>
+      <h3>Tamaño de muestra para la relación entre límites</h3>
+      <div class="row">
+        <div><label>La relación entre límites es de</label>
+          <div class="seg" id="segPNS">
+            <button data-v="var">Varianzas R</button>
+            <button data-v="sd">Desvíos R′</button>
+          </div></div>
+        <div><label>Relación buscada</label>
+          <div class="seg" id="segPNM">
+            <button data-v="k">Reducir</button>
+            <button data-v="v">Valor</button>
+          </div></div>
+      </div>
+      <div class="row">
+        <div id="wPNK"><label>Dividir la relación actual por</label><input inputmode="decimal" data-k="phiNk"></div>
+        <div id="wPNV"><label>Relación deseada (B/A)</label><input inputmode="decimal" data-k="phiNv"></div>
+        <div></div>
+      </div>
+      <p class="hint">«Límite superior un 50% mayor que el inferior» → valor 1,5.</p>
+      <div id="outPN"></div>
+    </div>
+  </div>
+</details>
+
+</main>
+<footer>
+  <p>Fórmulas y redacción tomadas de las guías teóricas de comparación (Ing. S. A. Dopazo) y de los ejercicios resueltos de la guía (Ing. R. M. García – Ing. S. A. Dopazo). Los cálculos se hacen en el teléfono, sin conexión.</p>
+</footer>
+
+<script>
+/*CORE-START*/
+const Core = (() => {
+  // ---------- parseo ----------
+  function parseNum(tok) {
+    if (tok === undefined || tok === null) return NaN;
+    let t = String(tok).trim();
+    if (!t) return NaN;
+    let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
+    t = t.replace(/\u2212/g, '-').replace(/%$/, '').replace(/\s+/g, '');
+    if (t.includes(',') && t.includes('.')) {
+      // 1.470,5 -> miles con punto y decimal con coma
+      if (/^[-+]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+      else return NaN;
+    } else if (t.includes(',')) {
+      t = t.replace(',', '.');
+    } else if (/^[-+]?\d{1,3}(\.\d{3})+$/.test(t)) {
+      // 1.470 (miles) -> 1470
+      t = t.replace(/\./g, '');
+    }
+    if ((t.match(/\./g) || []).length > 1) return NaN;
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return NaN;
+    const v = Number(t);
+    return neg ? -v : v;
+  }
+  function parseProb(str) {
+    let v = parseNum(str);
+    if (!isFinite(v)) return NaN;
+    if (v >= 1) v = v / 100;
+    return v;
+  }
+
+  // ---------- distribuciones ----------
+  function lnGamma(z) {
+    const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+    z -= 1; let x = c[0];
+    for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+    const t = z + g + 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betacf(a, b, x) {
+    const MAXIT = 2000, EPS = 1e-15, FPMIN = 1e-300;
+    let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      const m2 = 2 * m;
+      let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+  function ibeta(x, a, b) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function tCDF(t, df) {
+    const x = df / (df + t * t);
+    const p = 0.5 * ibeta(x, df / 2, 0.5);
+    return t > 0 ? 1 - p : p;
+  }
+  function tInv(p, df) {
+    let lo = -1e4, hi = 1e4;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2;
+      if (tCDF(mid, df) < p) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function normCDFx(z) {
+    // versión precisa vía erfc(x) = 1 - P(1/2, x^2)
+    const x = Math.abs(z) / Math.SQRT2;
+    const erfc = 1 - gammaP(0.5, x * x);
+    return z >= 0 ? 1 - erfc / 2 : erfc / 2;
+  }
+  function normInv(p) {
+    const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    const pl = 0.02425, ph = 1 - pl; let q, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+    if (p <= ph) { q = p - 0.5; r = q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+    q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+  function gammaP(a, x) {
+    if (x <= 0) return 0;
+    const gln = lnGamma(a);
+    if (x < a + 1) {
+      let ap = a, sum = 1 / a, del = sum;
+      for (let n = 0; n < 5000; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-15) break; }
+      return sum * Math.exp(-x + a * Math.log(x) - gln);
+    }
+    let b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+    for (let i = 1; i < 5000; i++) {
+      const an = -i * (i - a); b += 2;
+      d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+      c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+      d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-15) break;
+    }
+    return 1 - Math.exp(-x + a * Math.log(x) - gln) * h;
+  }
+  function chi2CDF(x, k) { return gammaP(k / 2, x / 2); }
+  function chi2Inv(p, k) {
+    let lo = 0, hi = Math.max(10, k * 10 + 100);
+    for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (chi2CDF(mid, k) < p) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  function fCDF(x, d1, d2) {
+    if (x <= 0) return 0;
+    return ibeta(d1 * x / (d1 * x + d2), d1 / 2, d2 / 2);
+  }
+  function fInv(p, d1, d2) {
+    let lo = -30, hi = 30; // en escala log
+    for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (fCDF(Math.exp(mid), d1, d2) < p) lo = mid; else hi = mid; }
+    return Math.exp((lo + hi) / 2);
+  }
+  // fractil t o Z según el método
+  function quant(dist, p, nu) { return dist === 'Z' ? normInv(p) : tInv(p, nu); }
+
+  // ---------- procesamiento ----------
+  function statsRaw(vals) {
+    const n = vals.length;
+    let s = 0, s2 = 0;
+    for (const v of vals) { s += v; s2 += v * v; }
+    const mean = s / n;
+    let ss = 0; for (const v of vals) ss += (v - mean) * (v - mean);
+    const S = n > 1 ? Math.sqrt(ss / (n - 1)) : NaN;
+    return { n, mean, S, sum: s, sum2: s2, ss };
+  }
+  function statsGrouped(rows) {
+    // rows: [{lo, hi, f}] ; marca = (lo+hi)/2 (si no hay hi, marca = lo)
+    let n = 0, sfx = 0, sfx2 = 0; const tab = [];
+    for (const r of rows) {
+      const x = isFinite(r.hi) ? (r.lo + r.hi) / 2 : r.lo;
+      n += r.f; sfx += r.f * x; sfx2 += r.f * x * x;
+      tab.push({ lo: r.lo, hi: r.hi, f: r.f, x, fx: r.f * x, fx2: r.f * x * x });
+    }
+    const mean = sfx / n;
+    let ss = 0; for (const t of tab) ss += t.f * (t.x - mean) * (t.x - mean);
+    const S = n > 1 ? Math.sqrt(ss / (n - 1)) : NaN;
+    return { n, mean, S, sum: sfx, sum2: sfx2, ss, tab };
+  }
+  function pairs(x1, x2, h) {
+    h = h === undefined ? 1 : h;
+    const d = x1.map((v, i) => v - h * x2[i]);
+    const st = statsRaw(d);
+    return { d, n: st.n, dbar: st.mean, Sd: st.S, sum: st.sum, ss: st.ss };
+  }
+
+  // ---------- Tema II: ¿σ dado se puede considerar conocido? ----------
+  function sigmaCheck(S, n, s0, alpha) {
+    const nu = n - 1;
+    if (S >= s0) {
+      const chi = chi2Inv(1 - alpha, nu);
+      const Sc = Math.sqrt(chi * s0 * s0 / nu);
+      return { caso: 'I', nu, p: 1 - alpha, chi, Sc, reject: S > Sc };
+    }
+    const chi = chi2Inv(alpha, nu);
+    const Sc = Math.sqrt(chi * s0 * s0 / nu);
+    return { caso: 'II', nu, p: alpha, chi, Sc, reject: S < Sc };
+  }
+
+  // ---------- Tema IV: F previo ----------
+  function fPrevio(P, alpha) {
+    // P = [pobA, pobB] cada una {n, mean, S}; numerador = mayor S
+    const iNum = P[0].S >= P[1].S ? 0 : 1, iDen = 1 - iNum;
+    const nn = P[iNum].n - 1, nd = P[iDen].n - 1;
+    const F = fInv(1 - alpha, nn, nd);
+    const j = P[iNum].S / P[iDen].S;
+    return { iNum, iDen, nn, nd, F, jc: Math.sqrt(F), j, j2: j * j, reject: j * j > F };
+  }
+  function pooled(p1, p2) {
+    const nu = p1.n + p2.n - 2;
+    const Sa = Math.sqrt(((p1.n - 1) * p1.S * p1.S + (p2.n - 1) * p2.S * p2.S) / nu);
+    return { Sa, nu };
+  }
+  function welch(p1, p2, h) {
+    h = h === undefined ? 1 : h;
+    const v1 = p1.S * p1.S / p1.n, v2 = h * h * p2.S * p2.S / p2.n;
+    const nuRaw = (v1 + v2) * (v1 + v2) / (v1 * v1 / (p1.n - 1) + v2 * v2 / (p2.n - 1));
+    return { v1, v2, nuRaw, nu: Math.floor(nuRaw + 1e-9), sd: Math.sqrt(v1 + v2) };
+  }
+  // desvío del estimador d (o d*) según método. p1 = minuendo, p2 = sustraendo (afectado por h)
+  function sigmaD(method, p1, p2, h) {
+    h = h === undefined ? 1 : h;
+    if (method === 'amal') {
+      const pa = pooled(p1, p2);
+      return { dist: 't', nu: pa.nu, sd: pa.Sa * Math.sqrt(1 / p1.n + h * h / p2.n), Sa: pa.Sa };
+    }
+    if (method === 'welch') {
+      const w = welch(p1, p2, h);
+      return { dist: 't', nu: w.nu, nuRaw: w.nuRaw, sd: w.sd, v1: w.v1, v2: w.v2 };
+    }
+    if (method === 'known') {
+      return { dist: 'Z', nu: Infinity, sd: Math.sqrt(p1.sigma * p1.sigma / p1.n + h * h * p2.sigma * p2.sigma / p2.n) };
+    }
+    if (method === 'pair') {
+      return { dist: 't', nu: p1.n - 1, sd: p1.Sd / Math.sqrt(p1.n) };
+    }
+    throw new Error('método');
+  }
+
+  // ---------- Tema V: ensayo ----------
+  function meanTest(o) {
+    // o: {method, p1, p2, h, d0, caso, alpha, d (opcional, ya calculado)}
+    const h = o.h === undefined ? 1 : o.h;
+    const sdo = sigmaD(o.method, o.p1, o.p2, h);
+    const d = o.d !== undefined ? o.d : o.p1.mean - h * o.p2.mean;
+    const d0 = o.d0 || 0;
+    const r = { d, d0, h, ...sdo };
+    if (o.caso === 'III') {
+      r.p = 1 - o.alpha / 2; r.q = quant(sdo.dist, r.p, sdo.nu);
+      r.dc1 = d0 - r.q * sdo.sd; r.dc2 = d0 + r.q * sdo.sd;
+      r.reject = d < r.dc1 || d > r.dc2;
+    } else {
+      r.p = 1 - o.alpha; r.q = quant(sdo.dist, r.p, sdo.nu);
+      r.dc = o.caso === 'I' ? d0 + r.q * sdo.sd : d0 - r.q * sdo.sd;
+      r.reject = o.caso === 'I' ? d > r.dc : d < r.dc;
+    }
+    return r;
+  }
+  function betaKnown(o) {
+    // solo desvíos conocidos: β para δ1 (o δ1*)
+    const t = meanTest(o);
+    if (o.caso === 'I') return { ...t, beta: normCDFx((t.dc - o.d1) / t.sd) };
+    if (o.caso === 'II') return { ...t, beta: 1 - normCDFx((t.dc - o.d1) / t.sd) };
+    return { ...t, beta: normCDFx((t.dc2 - o.d1) / t.sd) - normCDFx((t.dc1 - o.d1) / t.sd) };
+  }
+  function nBetaKnown(o) {
+    // n único para ambas: n = ((Z(1-α)+Z(1-β))/(δ1-δ0))^2 (σ1^2 + h^2 σ2^2)
+    const za = normInv(o.caso === 'III' ? 1 - o.alpha / 2 : 1 - o.alpha), zb = normInv(1 - o.beta);
+    const h = o.h === undefined ? 1 : o.h;
+    const v = o.s1 * o.s1 + h * h * o.s2 * o.s2;
+    const raw = Math.pow((za + zb) / (o.d1 - o.d0), 2) * v;
+    return { za, zb, v, raw, n: Math.ceil(raw - 1e-9) };
+  }
+
+  // ---------- Tema V: estimación ----------
+  function deltaCI(o) {
+    const sdo = sigmaD(o.method, o.p1, o.p2, 1);
+    const d = o.d !== undefined ? o.d : o.p1.mean - o.p2.mean;
+    const alpha = 1 - o.conf;
+    const p = o.tipo === 'bi' ? 1 - alpha / 2 : 1 - alpha;
+    const q = quant(sdo.dist, p, sdo.nu);
+    const e = q * sdo.sd;
+    return { ...sdo, d, p, q, e, A: d - e, B: d + e };
+  }
+
+  // ---------- Tema V: porcentaje mínimo ----------
+  function hMin(o) {
+    // mayor h tal que d* = x1 - h x2 >= dc* (caso I, δ0* = 0)
+    const p = 1 - o.alpha;
+    if (o.method === 'pair') {
+      const g = h => { const pr = pairs(o.x1, o.x2, h); return pr.dbar - tInv(p, pr.n - 1) * pr.Sd / Math.sqrt(pr.n); };
+      return bisectH(g, o, p);
+    }
+    const g = h => {
+      const s = sigmaD(o.method, o.p1, o.p2, h);
+      return o.p1.mean - h * o.p2.mean - quant(s.dist, p, s.nu) * s.sd;
+    };
+    const res = bisectH(g, o, p);
+    if (o.method === 'amal' || o.method === 'known') {
+      // ecuación de 2º grado (cuantil fijo)
+      let q, k1, k2;
+      if (o.method === 'amal') { const pa = pooled(o.p1, o.p2); q = tInv(p, pa.nu); k1 = pa.Sa * pa.Sa / o.p1.n; k2 = pa.Sa * pa.Sa / o.p2.n; res.Sa = pa.Sa; res.nu = pa.nu; }
+      else { q = normInv(p); k1 = o.p1.sigma * o.p1.sigma / o.p1.n; k2 = o.p2.sigma * o.p2.sigma / o.p2.n; }
+      const a = o.p2.mean * o.p2.mean - q * q * k2, b = -2 * o.p1.mean * o.p2.mean, c = o.p1.mean * o.p1.mean - q * q * k1;
+      const disc = b * b - 4 * a * c;
+      const r1 = (-b - Math.sqrt(disc)) / (2 * a), r2 = (-b + Math.sqrt(disc)) / (2 * a);
+      res.quad = { q, a, b, c, disc, r1: Math.min(r1, r2), r2: Math.max(r1, r2) };
+    }
+    return res;
+  }
+  function bisectH(g, o, p) {
+    let lo = 0, hi;
+    if (o.method === 'pair') { hi = 10; } else hi = o.p1.mean / o.p2.mean;
+    if (!(isFinite(hi) && hi > 0)) return { ok: false, why: 'medias' };
+    if (g(lo) <= 0) return { ok: false, why: 'nosig' };
+    // si g(hi) > 0 (puede pasar en apareadas), agrandamos
+    let guard = 0; while (g(hi) > 0 && guard++ < 60) hi *= 2;
+    for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (g(mid) > 0) lo = mid; else hi = mid; }
+    return { ok: true, h: lo, p };
+  }
+
+  // menor entero n >= start con ok(n) verdadero (ok monótona: falso... verdadero)
+  function firstInt(ok, start) {
+    let lo = start, hi = start;
+    if (ok(lo)) return lo;
+    while (!ok(hi)) { lo = hi; hi = hi * 2; if (hi > 2e8) return null; }
+    while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) hi = mid; else lo = mid; }
+    return hi;
+  }
+
+  // ---------- Tema V: tamaño de muestra por error ----------
+  function nError(o) {
+    // o: {method, p1, p2, conf, e}; n igual en ambas
+    const alpha = 1 - o.conf, p = 1 - alpha / 2;
+    let f;
+    if (o.method === 'amal') {
+      const Sa = pooled(o.p1, o.p2).Sa;
+      f = n => { const nu = 2 * n - 2, t = tInv(p, nu); return { nu, q: t, val: 2 * Math.pow(t * Sa / o.e, 2) }; };
+    } else if (o.method === 'welch') {
+      const a = o.p1.S * o.p1.S, b = o.p2.S * o.p2.S;
+      f = n => { const nuRaw = (n - 1) * (a + b) * (a + b) / (a * a + b * b), nu = Math.floor(nuRaw + 1e-9), t = tInv(p, nu); return { nu, nuRaw, q: t, val: Math.pow(t / o.e, 2) * (a + b) }; };
+    } else if (o.method === 'known') {
+      const z = normInv(p), v = o.p1.sigma * o.p1.sigma + o.p2.sigma * o.p2.sigma;
+      const val = Math.pow(z / o.e, 2) * v;
+      return { p, direct: true, q: z, val, n: Math.max(2, Math.ceil(val - 1e-9)) };
+    } else if (o.method === 'pair') {
+      f = n => { const nu = n - 1, t = tInv(p, nu); return { nu, q: t, val: Math.pow(t * o.p1.Sd / o.e, 2) }; };
+    }
+    const okN = n => { const r = f(n); return r.nu >= 1 && n >= r.val; };
+    const found = firstInt(okN, 2);
+    if (found === null) return { ok: false };
+    const rows = [];
+    for (let k = Math.max(2, found - 2); k <= found + 1; k++) { const r = f(k); if (r.nu >= 1) rows.push({ n: k, ...r, ok: k >= r.val }); }
+    return { ok: true, p, n: found, rows };
+  }
+
+  // ---------- Tema IV: relación de desvíos ----------
+  function phiTest(o) {
+    // o: {j2, nn, nd, phi0, caso, alpha}  (phi0 en escala desvío)
+    const r = { phi0: o.phi0, phi02: o.phi0 * o.phi0 };
+    if (o.caso === 'I') { r.p = 1 - o.alpha; r.F = fInv(r.p, o.nn, o.nd); r.j2c = r.phi02 * r.F; r.reject = o.j2 > r.j2c; }
+    else if (o.caso === 'II') { r.p = o.alpha; r.F = fInv(r.p, o.nn, o.nd); r.j2c = r.phi02 * r.F; r.reject = o.j2 < r.j2c; }
+    else {
+      r.pL = o.alpha / 2; r.pU = 1 - o.alpha / 2;
+      r.FL = fInv(r.pL, o.nn, o.nd); r.FU = fInv(r.pU, o.nn, o.nd);
+      r.j2c1 = r.phi02 * r.FL; r.j2c2 = r.phi02 * r.FU;
+      r.reject = o.j2 < r.j2c1 || o.j2 > r.j2c2;
+    }
+    if (r.j2c !== undefined) r.jc = Math.sqrt(r.j2c);
+    return r;
+  }
+  function phiBeta(o) {
+    // o: {nn, nd, phi0, phi1, caso, alpha}
+    const k = (o.phi0 * o.phi0) / (o.phi1 * o.phi1);
+    if (o.caso === 'I') { const F = fInv(1 - o.alpha, o.nn, o.nd); const x = k * F; return { k, F, x, beta: fCDF(x, o.nn, o.nd) }; }
+    if (o.caso === 'II') { const F = fInv(o.alpha, o.nn, o.nd); const x = k * F; return { k, F, x, beta: 1 - fCDF(x, o.nn, o.nd) }; }
+    const FL = fInv(o.alpha / 2, o.nn, o.nd), FU = fInv(1 - o.alpha / 2, o.nn, o.nd);
+    return { k, FL, FU, beta: fCDF(k * FU, o.nn, o.nd) - fCDF(k * FL, o.nn, o.nd) };
+  }
+  function phiNBeta(o) {
+    // o: {phi0, phi1, alpha, beta}; R en escala varianzas (>1)
+    let R = (o.phi1 * o.phi1) / (o.phi0 * o.phi0); if (R < 1) R = 1 / R;
+    const sR = Math.sqrt(R);
+    const f = nu => { const ta = tInv(1 - o.alpha, nu), tb = tInv(1 - o.beta, nu); return { ta, tb, val: 4 * sR * (ta + sR * tb) * (sR * ta + tb) / ((R - 1) * (R - 1)) }; };
+    const found = firstInt(nu => nu >= f(nu).val, 1);
+    if (found === null) return { ok: false };
+    const rows = [];
+    for (let k = Math.max(1, found - 2); k <= found + 1; k++) { const r = f(k); rows.push({ nu: k, ...r, ok: k >= r.val }); }
+    return { ok: true, R, sR, nu: found, n: found + 1, rows };
+  }
+  function phiCI(o) {
+    // o: {j2, nn, nd, conf}
+    const a = 1 - o.conf;
+    const FU = fInv(1 - a / 2, o.nn, o.nd), FL = fInv(a / 2, o.nn, o.nd);
+    const A2 = o.j2 / FU, B2 = o.j2 / FL;
+    return { FU, FL, A2, B2, A: Math.sqrt(A2), B: Math.sqrt(B2), R: B2 / A2, Rp: Math.sqrt(B2 / A2) };
+  }
+  function phiNEst(o) {
+    // o: {R (escala varianzas), conf}; ν = 4 t²(1-α/2;ν) √R / (√R - 1)²
+    const p = 1 - (1 - o.conf) / 2, sR = Math.sqrt(o.R);
+    const f = nu => { const t = tInv(p, nu); return { t, val: 4 * t * t * sR / ((sR - 1) * (sR - 1)) }; };
+    const found = firstInt(nu => nu >= f(nu).val, 1);
+    if (found === null) return { ok: false };
+    const rows = [];
+    for (let k = Math.max(1, found - 2); k <= found + 1; k++) { const r = f(k); rows.push({ nu: k, ...r, ok: k >= r.val }); }
+    return { ok: true, p, R: o.R, sR, nu: found, n: found + 1, rows };
+  }
+
+  return { parseNum, parseProb, tCDF, tInv, normInv, normCDF: normCDFx, chi2Inv, chi2CDF, fCDF, fInv, quant,
+    statsRaw, statsGrouped, pairs, sigmaCheck, fPrevio, pooled, welch, sigmaD, meanTest, betaKnown, nBetaKnown,
+    deltaCI, hMin, nError, phiTest, phiBeta, phiNBeta, phiCI, phiNEst };
+})();
+/*CORE-END*/
+
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEY = 'comparacion-v1';
+  const DEF = {
+    tipo: 'ind', nm0: '', nm1: '', unit: '', modo: 'val',
+    vals: [[], []], grp: [[], []],
+    rn0: '', rx0: '', rs0: '', rn1: '', rx1: '', rs1: '', sg0: '', sg1: '', aSig: '0,05',
+    modoP: 'pairs', pr: [], pn: '', pd: '', psd: '',
+    aF: '0,10', met: 'auto', ord: 'auto', ordP: 'auto', tt: 'dif', d0: '0', h: '1,10', caso: 'I', a: '0,05', d1: '', bet: '',
+    conf: '0,90', ci: 'bi', aH: '0,05', nConf: '0,90', nm: 'k', nK: '2', nE: '',
+    phiOrd: 'auto', phiSc: 'sd', phi0: '1', phiCaso: 'I', phiA: '0,05', phi1: '', phiB: '', phiConf: '0,90', pns: 'var', pnm: 'k', phiNk: '2', phiNv: ''
+  };
+  let S;
+  try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = Object.assign({}, DEF); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ---------- formato ----------
+  const DEC = 4;
+  function fmt(v, d) {
+    if (d === undefined) d = DEC;
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    if (v !== 0 && Math.abs(v) < Math.pow(10, -d)) return v.toExponential(3).replace('.', ',');
+    let s = Math.abs(v).toFixed(d);
+    if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    let [ent, dec] = s.split('.');
+    ent = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const out = ent + (dec ? ',' + dec : '');
+    return (v < 0 && Number(s) !== 0 ? '−' : '') + out;
+  }
+  const fx = (v, d) => fmt(v, d === undefined ? 4 : d);
+  function fixed(v, d) { // decimales fijos
+    if (!isFinite(v)) return '—';
+    const s = Math.abs(v).toFixed(d); let [e, c] = s.split('.');
+    e = e.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (v < 0 && Number(s) !== 0 ? '−' : '') + e + (c ? ',' + c : '');
+  }
+  const fp = p => { let t = fmt(p, 4); if (!t.includes(',')) t += ',00'; else if (t.split(',')[1].length < 2) t += '0'; return t; }; // probabilidades
+  const fd = v => fmt(v, 6); // datos: medias, desvíos
+  const fq = v => fixed(v, 4); // fractiles t, Z, F, χ²
+  const pc = v => fmt(v * 100, 2) + '%';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const P = s => Core.parseNum(s);
+  const PR = s => Core.parseProb(s);
+  const par = v => (v < 0 ? '(' + fd(v) + ')' : fd(v));
+  function unitS() { return S.unit.trim() ? ' ' + esc(S.unit.trim()) : ''; }
+  function names() { return [S.nm0.trim() || 'A', S.nm1.trim() || 'B']; }
+  const sb = t => '<sub>' + esc(t) + '</sub>';
+  const mu = t => 'μ' + sb(t), sg = t => 'σ' + sb(t), xb = t => 'x̄' + sb(t), Ss = t => 'S' + sb(t), nn = t => 'n' + sb(t);
+  function eq(f, s, r) { return '<div class="eq">' + (f ? '<div class="f">' + f + '</div>' : '') + (s ? '<div class="s">' + s + '</div>' : '') + (r ? '<div class="r">' + r + '</div>' : '') + '</div>'; }
+  const txt = h => '<p class="txt">' + h + '</p>';
+  const err = m => '<div class="msg err">' + m + '</div>';
+  const warn = m => '<div class="msg warn">' + m + '</div>';
+  const verdict = (yes, m) => '<div class="verdict ' + (yes ? 'yes' : 'no') + '">' + m + '</div>';
+
+  // ---------- segmentos ----------
+  function seg(id, key, cb) {
+    const el = $(id);
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S[key] = b.dataset.v; save(); paintSeg(); if (cb) cb(); render(); }));
+  }
+  const SEGS = [['segTipo', 'tipo'], ['segModo', 'modo'], ['segModoP', 'modoP'], ['segTT', 'tt'], ['segCI', 'ci'], ['segNM', 'nm'], ['segPhiSc', 'phiSc'], ['segPNS', 'pns'], ['segPNM', 'pnm']];
+  function paintSeg() { SEGS.forEach(([id, k]) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[k]))); }
+  SEGS.forEach(([id, k]) => seg(id, k));
+
+  // ---------- campos simples ----------
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k;
+    el.value = S[k] !== undefined ? S[k] : '';
+    el.addEventListener('input', () => { S[k] = el.value; save(); schedule(); });
+    el.addEventListener('change', () => { S[k] = el.value; save(); render(); });
+  });
+
+  // ---------- tablas dinámicas ----------
+  function splitPaste(t) { return t.split(/[\s;\u2013\u2014]+|\s-\s/).map(x => x.trim()).filter(Boolean); }
+  function buildValRows() {
+    const box = $('valRows'); box.innerHTML = '';
+    trimTrailing(S.vals);
+    const L = Math.max(S.vals[0].length, S.vals[1].length);
+    for (let i = 0; i <= L; i++) addValRow(i);
+  }
+  function trimTrailing(arrs) {
+    let L = Math.max(...arrs.map(a => a.length));
+    while (L > 0 && arrs.every(a => !String(a[L - 1] || '').trim())) { arrs.forEach(a => { if (a.length >= L) a.length = L - 1; }); L--; }
+  }
+  function addValRow(i) {
+    const box = $('valRows');
+    const row = document.createElement('div'); row.className = 'prow';
+    row.innerHTML = '<span class="idx">' + (i + 1) + '</span><input inputmode="decimal" data-c="0"><input inputmode="decimal" data-c="1"><button class="del" title="Borrar fila">×</button>';
+    const ins = row.querySelectorAll('input');
+    ins.forEach(inp => {
+      const c = +inp.dataset.c; inp.value = S.vals[c][i] || '';
+      inp.addEventListener('input', () => {
+        S.vals[c][i] = inp.value; save();
+        const rows = box.children; if (i === rows.length - 1 && inp.value.trim()) addValRow(i + 1);
+        row.classList.toggle('empty', !ins[0].value.trim() && !ins[1].value.trim());
+        schedule();
+      });
+      inp.addEventListener('paste', ev => {
+        const t = (ev.clipboardData || window.clipboardData).getData('text');
+        const parts = splitPaste(t);
+        if (parts.length > 1) { ev.preventDefault(); parts.forEach((p, k) => { S.vals[c][i + k] = p; }); save(); buildValRows(); render(); }
+      });
+    });
+    row.querySelector('.del').addEventListener('click', () => { S.vals.forEach(a => a.splice(i, 1)); trimTrailing(S.vals); save(); buildValRows(); render(); });
+    row.classList.toggle('empty', !ins[0].value.trim() && !ins[1].value.trim());
+    box.appendChild(row);
+  }
+  function buildPairRows() {
+    const box = $('pairRows'); box.innerHTML = '';
+    cleanPairs();
+    const L = S.pr.length;
+    for (let i = 0; i <= L; i++) addPairRow(i);
+  }
+  function addPairRow(i) {
+    const box = $('pairRows');
+    const row = document.createElement('div'); row.className = 'prow';
+    row.innerHTML = '<span class="idx">' + (i + 1) + '</span><input inputmode="decimal" data-c="0"><input inputmode="decimal" data-c="1"><button class="del" title="Borrar fila">×</button>';
+    const ins = row.querySelectorAll('input');
+    ins.forEach(inp => {
+      const c = +inp.dataset.c; inp.value = (S.pr[i] && S.pr[i][c]) || '';
+      inp.addEventListener('input', () => {
+        for (let k = 0; k <= i; k++) if (!S.pr[k]) S.pr[k] = ['', ''];
+        S.pr[i][c] = inp.value; save();
+        if (i === box.children.length - 1 && inp.value.trim()) addPairRow(i + 1);
+        row.classList.toggle('empty', !ins[0].value.trim() && !ins[1].value.trim());
+        schedule();
+      });
+      inp.addEventListener('paste', ev => {
+        const t = (ev.clipboardData || window.clipboardData).getData('text');
+        const parts = splitPaste(t);
+        if (parts.length > 1) { ev.preventDefault(); parts.forEach((p, k) => { if (!S.pr[i + k]) S.pr[i + k] = ['', '']; S.pr[i + k][c] = p; }); cleanPairs(); save(); buildPairRows(); render(); }
+      });
+    });
+    row.querySelector('.del').addEventListener('click', () => { S.pr.splice(i, 1); cleanPairs(); save(); buildPairRows(); render(); });
+    row.classList.toggle('empty', !ins[0].value.trim() && !ins[1].value.trim());
+    box.appendChild(row);
+  }
+  function cleanPairs() { while (S.pr.length && !(S.pr[S.pr.length - 1] || []).some(x => String(x || '').trim())) S.pr.pop(); }
+  function buildGrpRows(g) {
+    const box = $('grpRows' + g); box.innerHTML = '';
+    cleanGrp(g);
+    const L = S.grp[g].length;
+    for (let i = 0; i <= L; i++) addGrpRow(g, i);
+  }
+  function addGrpRow(g, i) {
+    const box = $('grpRows' + g);
+    const row = document.createElement('div'); row.className = 'grow';
+    row.innerHTML = '<input inputmode="decimal" data-c="0"><input inputmode="decimal" data-c="1"><input inputmode="decimal" data-c="2"><button class="del" title="Borrar fila">×</button>';
+    const ins = row.querySelectorAll('input');
+    const isEmpty = () => ![0, 1, 2].some(c => ins[c].value.trim());
+    ins.forEach(inp => {
+      const c = +inp.dataset.c; inp.value = (S.grp[g][i] && S.grp[g][i][c]) || '';
+      inp.addEventListener('input', () => {
+        for (let k = 0; k <= i; k++) if (!S.grp[g][k]) S.grp[g][k] = ['', '', ''];
+        S.grp[g][i][c] = inp.value; save();
+        if (i === box.children.length - 1 && inp.value.trim()) addGrpRow(g, i + 1);
+        row.classList.toggle('empty', isEmpty());
+        schedule();
+      });
+    });
+    row.querySelector('.del').addEventListener('click', () => { S.grp[g].splice(i, 1); cleanGrp(g); save(); buildGrpRows(g); render(); });
+    row.classList.toggle('empty', isEmpty());
+    box.appendChild(row);
+  }
+  function cleanGrp(g) { const a = S.grp[g]; while (a.length && !(a[a.length - 1] || []).some(x => String(x || '').trim())) a.pop(); }
+
+  // ---------- lectura de datos ----------
+  function readData() {
+    const nm = names();
+    const M = { nm, ok: false, msgs: [] };
+    if (S.tipo === 'ind') {
+      const pops = [0, 1].map(g => ({ name: nm[g], g }));
+      if (S.modo === 'val') {
+        for (const g of [0, 1]) {
+          const vals = [], bad = [];
+          (S.vals[g] || []).forEach(s => { if (!String(s || '').trim()) return; const v = P(s); if (isFinite(v)) vals.push(v); else bad.push(s); });
+          if (bad.length) M.msgs.push('En ' + esc(nm[g]) + ' no entiendo: ' + bad.map(esc).join(', '));
+          const st = vals.length ? Core.statsRaw(vals) : { n: 0, mean: NaN, S: NaN };
+          Object.assign(pops[g], st, { vals, kind: 'val' });
+        }
+      } else if (S.modo === 'grp') {
+        for (const g of [0, 1]) {
+          const rows = [];
+          (S.grp[g] || []).forEach(r => {
+            if (!r.some(x => String(x || '').trim())) return;
+            const lo = P(r[0]), hi = String(r[1] || '').trim() ? P(r[1]) : NaN, f = P(r[2]);
+            if (isFinite(lo) && isFinite(f) && (isFinite(hi) || !String(r[1] || '').trim())) rows.push({ lo, hi, f });
+            else M.msgs.push('Revisá una fila de ' + esc(nm[g]) + ': ' + r.map(esc).join(' | '));
+          });
+          const st = rows.length ? Core.statsGrouped(rows) : { n: 0, mean: NaN, S: NaN, tab: [] };
+          Object.assign(pops[g], st, { kind: 'grp' });
+        }
+      } else {
+        for (const g of [0, 1]) {
+          const n = P(S['rn' + g]), mean = P(S['rx' + g]), s = P(S['rs' + g]);
+          Object.assign(pops[g], { n: isFinite(n) ? n : 0, mean, S: s, kind: 'res' });
+        }
+      }
+      for (const g of [0, 1]) { const sgv = P(S['sg' + g]); pops[g].sigma = isFinite(sgv) && sgv > 0 ? sgv : NaN; }
+      M.pops = pops;
+      M.okF = pops.every(p => p.n >= 2 && isFinite(p.S) && p.S > 0);
+      M.okMean = M.okF && pops.every(p => isFinite(p.mean));
+      if (!pops.every(p => p.n >= 2)) M.msgs.push('Cargá al menos 2 datos por población.');
+      else if (!pops.every(p => isFinite(p.S) && p.S > 0)) M.msgs.push('Falta S (o es 0) en alguna población.');
+      M.ok = M.okF;
+    } else {
+      M.pair = { names: nm };
+      if (S.modoP === 'pairs') {
+        const x1 = [], x2 = []; let bad = 0;
+        S.pr.forEach(r => {
+          if (!r || (!String(r[0] || '').trim() && !String(r[1] || '').trim())) return;
+          const a = P(r[0]), b = P(r[1]);
+          if (isFinite(a) && isFinite(b)) { x1.push(a); x2.push(b); } else bad++;
+        });
+        if (bad) M.msgs.push(bad + ' fila(s) incompleta(s) o con un valor que no entiendo: no se usan.');
+        Object.assign(M.pair, { kind: 'pairs', x1, x2 });
+        if (x1.length >= 2) {
+          const pr = Core.pairs(x1, x2);
+          Object.assign(M.pair, { n: pr.n, dbar: pr.dbar, Sd: pr.Sd, d: pr.d, m1: Core.statsRaw(x1).mean, m2: Core.statsRaw(x2).mean });
+        }
+      } else {
+        const n = P(S.pn), d = P(S.pd), sd = P(S.psd);
+        Object.assign(M.pair, { kind: 'res', n: isFinite(n) ? n : 0, dbar: d, Sd: sd });
+      }
+      M.ok = M.pair.n >= 2 && isFinite(M.pair.Sd) && M.pair.Sd > 0 && isFinite(M.pair.dbar);
+      if (!M.ok) M.msgs.push('Cargá al menos 2 unidades (o n, d̄ y S_d).');
+      M.okMean = M.ok;
+    }
+    return M;
+  }
+
+  // ---------- 1 · procesamiento ----------
+  function renderProc(M) {
+    const u = unitS();
+    if (S.tipo === 'ind') {
+      let h = txt('Primero hay que procesar los datos, obteniendo los siguientes resultados:');
+      for (const p of M.pops) {
+        if (!(p.n >= 2)) { h += warn(esc(p.name) + ': faltan datos.'); continue; }
+        const t = p.name;
+        let det = '';
+        if (p.kind === 'val') {
+          det = eq(xb(t) + ' = Σx / n  ·  ' + Ss(t) + ' = √[ Σ(x − x̄)² / (n − 1) ]',
+            xb(t) + ' = ' + fx(p.sum) + ' / ' + p.n + '  ·  ' + Ss(t) + ' = √(' + fx(p.ss) + ' / ' + (p.n - 1) + ')', '');
+        } else if (p.kind === 'grp') {
+          let rows = p.tab.map(r => '<tr><td>' + (isFinite(r.hi) ? fx(r.lo) + ' – ' + fx(r.hi) : fx(r.lo)) + '</td><td>' + fx(r.x) + '</td><td>' + fx(r.f) + '</td><td>' + fx(r.fx) + '</td><td>' + fx(r.fx2) + '</td></tr>').join('');
+          det = '<div class="tablewrap"><table class="mini"><thead><tr><th>Clase</th><th>Marca x</th><th>f</th><th>f·x</th><th>f·x²</th></tr></thead><tbody>' + rows +
+            '</tbody><tfoot><tr><td>Σ</td><td></td><td>' + fx(p.n) + '</td><td>' + fx(p.sum) + '</td><td>' + fx(p.sum2) + '</td></tr></tfoot></table></div>' +
+            eq(xb(t) + ' = Σf·x / n  ·  ' + Ss(t) + ' = √[ (Σf·x² − n·x̄²) / (n − 1) ]', '', '');
+        }
+        h += '<h3>' + esc(t) + '</h3>' + det +
+          '<p class="big">' + nn(t) + ' = ' + fx(p.n) + ' ; ' + xb(t) + ' = ' + fx(p.mean, 6) + u + ' ; ' + Ss(t) + ' = ' + fx(p.S, 6) + u + '</p>';
+      }
+      return h;
+    }
+    const pr = M.pair, [a, b] = pr.names;
+    let h = txt('Como la comparación se realiza en la misma unidad experimental, hay que trabajar con <b>muestras apareadas</b>. Hay que calcular las diferencias por unidad: d<sub>i</sub> = X' + sb(a) + '<sub>i</sub> − X' + sb(b) + '<sub>i</sub>');
+    if (pr.kind === 'pairs' && pr.n >= 2) {
+      const rows = pr.x1.map((v, i) => '<tr><td>' + (i + 1) + '</td><td>' + fx(v) + '</td><td>' + fx(pr.x2[i]) + '</td><td>' + fx(pr.d[i]) + '</td></tr>').join('');
+      h += '<div class="tablewrap"><table class="mini"><thead><tr><th>#</th><th>' + esc(a) + '</th><th>' + esc(b) + '</th><th>d<sub>i</sub></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      const ss = pr.d.reduce((s, v) => s + (v - pr.dbar) * (v - pr.dbar), 0);
+      h += eq('d̄ = Σd<sub>i</sub> / n  ·  S<sub>d</sub> = √[ Σ(d<sub>i</sub> − d̄)² / (n − 1) ]', 'd̄ = ' + fx(pr.d.reduce((s, v) => s + v, 0)) + ' / ' + pr.n + '  ·  S<sub>d</sub> = √(' + fx(ss) + ' / ' + (pr.n - 1) + ')', '');
+      h += txt('(' + xb(a) + ' = ' + fx(pr.m1) + ' ; ' + xb(b) + ' = ' + fx(pr.m2) + ')');
+    }
+    if (pr.n >= 2) h += '<p class="big">n = ' + fx(pr.n) + ' ; d̄ = ' + fx(pr.dbar, 6) + unitS() + ' ; S<sub>d</sub> = ' + fx(pr.Sd, 6) + unitS() + '</p>' +
+      txt('El número de grados de libertad se calcula a partir de las unidades experimentales: ν = n − 1 = ' + (pr.n - 1) + '.');
+    return h;
+  }
+
+  // ---------- 2 · desvíos ----------
+  function decideMethod(M) {
+    // devuelve {auto, met, html, sig, fp}
+    const [A, B] = M.pops; const u = unitS();
+    let h = '', sigKnown = false, sig = null;
+    const giveSig = isFinite(A.sigma) && isFinite(B.sigma);
+    if (giveSig) {
+      const aS = PR(S.aSig);
+      if (!(aS > 0 && aS < 1)) h += err('Revisá el α para verificar los σ.');
+      else {
+        h += txt('Ahora hay que verificar si los desvíos estándares poblacionales estipulados se pueden considerar conocidos. Para ello se estipulan las siguientes hipótesis nulas y se asume un riesgo del ' + pc(aS) + ':');
+        sig = [A, B].map(p => {
+          const c = Core.sigmaCheck(p.S, p.n, p.sigma, aS); const t = p.name;
+          const hyp = c.caso === 'I' ? 'H₀) ' + sg(t) + ' ≤ ' + sg(t + '0') + ' = ' + fd(p.sigma) : 'H₀) ' + sg(t) + ' ≥ ' + sg(t + '0') + ' = ' + fd(p.sigma);
+          const chiTxt = 'χ²(' + fp(c.p) + '; ' + c.nu + ')';
+          h += eq(hyp + u + '. Siendo el crítico:', 'S<sub>c</sub> = √[ χ²(' + (c.caso === 'I' ? '1−α' : 'α') + '; n−1)·σ₀² / (n − 1) ] = √[ ' + chiTxt + '·' + fd(p.sigma) + '² / ' + c.nu + ' ] = √[ ' + fq(c.chi) + '·' + fd(p.sigma) + '² / ' + c.nu + ' ]',
+            'S<sub>c</sub> = <b>' + fx(c.Sc) + '</b>' + u + ' ; ' + Ss(t) + ' = ' + fd(p.S) + u);
+          h += txt(c.reject ? 'Se rechaza la hipótesis nula, se puede asegurar que el desvío poblacional estipulado no es correcto para ' + esc(t) + '.'
+            : 'No se rechaza la hipótesis nula, no se puede asegurar que el desvío poblacional estipulado no sea correcto para ' + esc(t) + ': se lo considera conocido.');
+          return c;
+        });
+        sigKnown = sig.every(c => !c.reject);
+        if (sigKnown) h += verdict(true, 'Se concluye que ambos desvíos poblacionales se consideran conocidos: se comparan las medias con la distribución normal estandarizada Z.');
+        else h += txt('Se concluye que ' + (sig.every(c => c.reject) ? 'ambos desvíos poblacionales son desconocidos' : 'no se conocen ambos desvíos poblacionales') + ', por lo que hay que averiguar si se los puede suponer iguales o se los puede probar distintos.');
+      }
+    }
+    const aF = PR(S.aF);
+    let fpv = null, auto = sigKnown ? 'known' : null;
+    if (!sigKnown) {
+      if (!(aF > 0 && aF < 1)) return { auto: null, html: h + err('Revisá el riesgo del F previo.') };
+      fpv = Core.fPrevio(M.pops, aF);
+      const N = M.pops[fpv.iNum], D = M.pops[fpv.iDen];
+      const tN = N.name, tD = D.name;
+      if (!giveSig) h += txt('Para saber el método que se va a utilizar en la comparación de las medias poblacionales, se debe averiguar cómo son los desvíos estándares poblacionales: se puede observar que ambos desvíos poblacionales no son conocidos, hay que averiguar si se los puede suponer iguales o se los puede probar distintos.');
+      h += txt('A la luz de los datos obtenidos, se sospecha que el desvío de ' + esc(tN) + ' es mayor que el de ' + esc(tD) + ', de manera que se plantea la siguiente hipótesis nula: <span class="hyp">H₀) ' + sg(tN) + ' ≤ ' + sg(tD) + '</span>, si se toma a la relación: <span class="hyp">φ = ' + sg(tN) + ' / ' + sg(tD) + '</span>, que es el parámetro de comparación que se quiere estudiar. Se plantea la siguiente hipótesis nula: <span class="hyp">H₀) φ ≤ φ₀ = 1</span>, que es equivalente a: <span class="hyp">H₀) ' + sg(tN) + ' ≤ ' + sg(tD) + '</span>. Para averiguar el método de comparación de las medias poblacionales conviene asumir un riesgo del ' + pc(aF) + '.');
+      h += eq('El valor crítico se calcula: j<sub>c</sub> = φ₀·√F(1−α; ν<sub>n</sub>; ν<sub>d</sub>)',
+        'j<sub>c</sub> = 1·√F(' + fp(1 - aF) + '; ' + fpv.nn + '; ' + fpv.nd + ') = 1·√' + fq(fpv.F) + ' = <b>' + fx(fpv.jc) + '</b>  o  j²<sub>c</sub> = <b>' + fq(fpv.F) + '</b>',
+        'De los resultados muestrales: j = ' + Ss(tN) + ' / ' + Ss(tD) + ' = ' + fd(N.S) + ' / ' + fd(D.S) + ' = <b>' + fx(fpv.j) + '</b> → j² = <b>' + fx(fpv.j2) + '</b>');
+      if (!fpv.reject) {
+        auto = 'amal';
+        h += verdict(false, 'j < j<sub>c</sub>: la hipótesis no se rechaza → desvíos supuestos iguales → amalgamar las muestras.');
+        h += txt('De manera que la hipótesis no se rechaza por lo cual no se puede probar que los desvíos poblacionales sean distintos, de manera que se supone que los desvíos poblacionales son iguales. De manera que se va a utilizar el método de comparación de medias poblacionales, desconocidos los desvíos poblacionales pero supuestos iguales. De modo que se debe amalgamar las muestras, se calcula el desvío amalgamado:');
+      } else {
+        auto = 'welch';
+        h += verdict(true, 'j > j<sub>c</sub>: la hipótesis se rechaza → desvíos probados distintos → método aproximado de Welch.');
+        h += txt('De manera que la hipótesis se rechaza por lo cual se puede probar que los desvíos poblacionales son distintos. De manera que se va a utilizar el método de comparación de medias poblacionales, desconocidos los desvíos poblacionales pero probados distintos, o sea el método aproximado de Welch.');
+      }
+    }
+    const met = S.met === 'auto' ? auto : S.met;
+    if (auto === 'amal' || met === 'amal') h += methodDetail('amal', M);
+    if (auto === 'welch' || met === 'welch') h += methodDetail('welch', M);
+    if (S.met !== 'auto' && S.met !== auto) h += warn('En el paso 3 forzaste el método «' + metName(S.met) + '»; según este paso correspondería «' + metName(auto) + '».');
+    return { auto, met, html: h, fp: fpv, sig };
+  }
+  function metName(m) { return { amal: 'amalgamado', welch: 'Welch', known: 'σ conocidos (Z)', pair: 'apareadas' }[m] || '—'; }
+  function methodDetail(m, M, ord) {
+    const [p1, p2] = ord || M.pops; const t1 = p1.name, t2 = p2.name, u = unitS();
+    if (m === 'amal') {
+      const pa = Core.pooled(p1, p2);
+      return eq('S<sub>a</sub> = √[ ((' + nn(t1) + ' − 1)·' + Ss(t1) + '² + (' + nn(t2) + ' − 1)·' + Ss(t2) + '²) / (' + nn(t1) + ' + ' + nn(t2) + ' − 2) ]',
+        'S<sub>a</sub> = √[ (' + (p1.n - 1) + '·' + fd(p1.S) + '² + ' + (p2.n - 1) + '·' + fd(p2.S) + '²) / (' + p1.n + ' + ' + p2.n + ' − 2) ]',
+        'S<sub>a</sub> = <b>' + fx(pa.Sa, 6) + '</b>' + u + ' ; el número de grados de libertad del sistema es: ν = ' + nn(t1) + ' + ' + nn(t2) + ' − 2 = <b>' + pa.nu + '</b>');
+    }
+    if (m === 'welch') {
+      const w = Core.welch(p1, p2);
+      return eq('El número de grados de libertad del sistema se calcula: ν<sub>AW</sub> = (' + Ss(t1) + '²/' + nn(t1) + ' + ' + Ss(t2) + '²/' + nn(t2) + ')² / [ (1/ν₁)·(' + Ss(t1) + '²/' + nn(t1) + ')² + (1/ν₂)·(' + Ss(t2) + '²/' + nn(t2) + ')² ] , ν<sub>i</sub> = n<sub>i</sub> − 1',
+        'ν<sub>AW</sub> = (' + fd(p1.S) + '²/' + p1.n + ' + ' + fd(p2.S) + '²/' + p2.n + ')² / [ (1/' + (p1.n - 1) + ')·(' + fd(p1.S) + '²/' + p1.n + ')² + (1/' + (p2.n - 1) + ')·(' + fd(p2.S) + '²/' + p2.n + ')² ] = ' + fx(w.nuRaw),
+        'Este número de grados de libertad se redondea para abajo, queda: ν<sub>AW</sub> = <b>' + w.nu + '</b>');
+    }
+    return '';
+  }
+
+  // ---------- orden δ ----------
+  function orderInd(M) {
+    const [A, B] = M.pops;
+    let i1;
+    if (S.ord === '01') i1 = 0; else if (S.ord === '10') i1 = 1; else i1 = A.mean >= B.mean ? 0 : 1;
+    return [M.pops[i1], M.pops[1 - i1]];
+  }
+  function orderPair(M) {
+    const pr = M.pair, [a, b] = pr.names;
+    let sign;
+    if (S.ordP === '01') sign = 1; else if (S.ordP === '10') sign = -1; else sign = pr.dbar >= 0 ? 1 : -1;
+    const n1 = sign > 0 ? a : b, n2 = sign > 0 ? b : a;
+    let x1 = pr.x1, x2 = pr.x2; if (sign < 0) { x1 = pr.x2; x2 = pr.x1; }
+    return { sign, n1, n2, dbar: sign * pr.dbar, Sd: pr.Sd, n: pr.n, x1, x2, m1: sign > 0 ? pr.m1 : pr.m2, m2: sign > 0 ? pr.m2 : pr.m1, kind: pr.kind };
+  }
+  function fillOrdSelects() {
+    const [a, b] = names();
+    const o1 = '<option value="auto">Mayor media primero (a posteriori)</option><option value="01">δ = μ' + a + ' − μ' + b + '</option><option value="10">δ = μ' + b + ' − μ' + a + '</option>';
+    const s = $('selOrd'); s.innerHTML = o1; s.value = S.ord;
+    const sp = $('selOrdP'); sp.innerHTML = o1.replace('Mayor media primero (a posteriori)', 'Mayor media primero (d̄ positivo)'); sp.value = S.ordP;
+    const sf = $('selPhi'); sf.innerHTML = '<option value="auto">S mayor arriba</option><option value="01">φ = σ' + a + ' / σ' + b + '</option><option value="10">φ = σ' + b + ' / σ' + a + '</option>'; sf.value = S.phiOrd;
+  }
+
+  // ---------- 3 · ensayo ----------
+  function critFormula(m, t1, t2, hTxt, nuTxt, pTxt) {
+    // devuelve [formula simbólica (sin δ0), cuantil]
+    const hh = hTxt ? hTxt + '²·' : '';
+    if (m === 'amal') return 't(' + pTxt + '; ν)·S<sub>a</sub>·√(1/' + nn(t1) + ' + ' + hh + '1/' + nn(t2) + ')';
+    if (m === 'welch') return 't(' + pTxt + '; ν<sub>AW</sub>)·√(' + Ss(t1) + '²/' + nn(t1) + ' + ' + hh + Ss(t2) + '²/' + nn(t2) + ')';
+    if (m === 'known') return 'Z(' + pTxt + ')·√(' + sg(t1) + '²/' + nn(t1) + ' + ' + hh + sg(t2) + '²/' + nn(t2) + ')';
+    if (m === 'pair') return 't(' + pTxt + '; ν)·S<sub>d</sub>/√n';
+  }
+  function critNum(m, p1, p2, h, r, nuShow) {
+    const hh = h !== 1 ? fx(h) + '²·' : '';
+    const qn = r.dist === 'Z' ? 'Z(' + fp(r.p) + ')' : 't(' + fp(r.p) + '; ' + r.nu + ')';
+    if (m === 'amal') return [qn + '·' + fd(r.Sa) + '·√(1/' + p1.n + ' + ' + hh + '1/' + p2.n + ')', fq(r.q) + '·' + fd(r.Sa) + '·√(1/' + p1.n + ' + ' + hh + '1/' + p2.n + ')'];
+    if (m === 'welch') return [qn + '·√(' + fd(p1.S) + '²/' + p1.n + ' + ' + hh + fd(p2.S) + '²/' + p2.n + ')', fq(r.q) + '·' + fx(r.sd)];
+    if (m === 'known') return [qn + '·√(' + fd(p1.sigma) + '²/' + p1.n + ' + ' + hh + fd(p2.sigma) + '²/' + p2.n + ')', fq(r.q) + '·' + fx(r.sd)];
+    if (m === 'pair') return [qn + '·' + fd(p1.Sd) + '/√' + p1.n, fq(r.q) + '·' + fx(r.sd)];
+  }
+  function ctx(M, D) {
+    // contexto común del ensayo/estimación: método, poblaciones ordenadas
+    if (S.tipo === 'pair') {
+      const o = orderPair(M);
+      const p1 = { name: o.n1, n: o.n, Sd: o.Sd, mean: o.m1 }, p2 = { name: o.n2, mean: o.m2 };
+      return { m: 'pair', p1, p2, t1: o.n1, t2: o.n2, d: o.dbar, o };
+    }
+    const m = D.met; const [p1, p2] = orderInd(M);
+    return { m, p1, p2, t1: p1.name, t2: p2.name, d: p1.mean - p2.mean };
+  }
+  function renderTest(M, D) {
+    const C = ctx(M, D); const { m, p1, p2, t1, t2 } = C; const u = unitS();
+    if (!m) return err('Falta decidir el método (paso 2).');
+    if (m === 'known' && !(isFinite(p1.sigma) && isFinite(p2.sigma))) return err('Para usar σ conocidos cargá σ de ambas poblaciones (en Datos).');
+    const alpha = PR(S.a); if (!(alpha > 0 && alpha < 1)) return err('Revisá α.');
+    const pct = S.tt === 'pct'; const caso = S.caso;
+    if (pct && caso === 'III') return err('En la determinación de una diferencia porcentual no tiene sentido plantear el caso bilateral (teoría).');
+    let h = 1, d0 = 0;
+    if (pct) { h = P(S.h); if (!(h > 0)) return err('Revisá h (ej. 1,10 para «un 10% más»).'); }
+    else { d0 = P(S.d0); if (!isFinite(d0)) d0 = 0; }
+    let r, dTxt;
+    if (m === 'pair') {
+      let pr = { n: C.o.n, Sd: C.o.Sd, dbar: C.o.dbar };
+      if (pct) {
+        if (C.o.kind !== 'pairs') return err('Con porcentajes en apareadas hacen falta los pares: d<sub>i</sub>* = x₁<sub>i</sub> − h·x₂<sub>i</sub>.');
+        const q = Core.pairs(C.o.x1, C.o.x2, h); pr = { n: q.n, Sd: q.Sd, dbar: q.dbar };
+      }
+      r = Core.meanTest({ method: 'pair', p1: { n: pr.n, Sd: pr.Sd }, d: pr.dbar, d0, caso, alpha });
+      C.p1.Sd = pr.Sd; C.p1.n = pr.n;
+    } else {
+      if (!M.okMean) return err('Faltan las medias muestrales.');
+      r = Core.meanTest({ method: m, p1, p2, h, d0, caso, alpha });
+    }
+    const dl = pct ? 'δ*' : 'δ', dd = pct ? 'd*' : 'd', dc = pct ? 'd<sub>c</sub>*' : 'd<sub>c</sub>';
+    const hS = pct ? fx(h) + '·' : '';
+    const rhs = pct ? hS + mu(t2) : mu(t2) + (d0 > 0 ? ' + ' + fx(d0) : d0 < 0 ? ' − ' + fx(-d0) : '');
+    let out = '';
+    // objetivo
+    const pp = pct ? (h > 1 ? pc(h - 1) : pc(1 - h)) : '';
+    let obj;
+    if (caso === 'I') obj = pct ? (h > 1 ? 'es mayor que la de ' + esc(t2) + ' en un ' + pp + ' como mínimo' : 'es mayor que ' + fx(h) + ' veces la de ' + esc(t2)) : 'es mayor que la de ' + esc(t2) + (d0 > 0 ? ' en más de ' + fx(d0) + u : d0 < 0 ? ' − ' + fx(-d0) + u : '');
+    else if (caso === 'II') obj = pct ? (h < 1 ? 'es menor que la de ' + esc(t2) + ' en más de un ' + pp : 'es menor que ' + fx(h) + ' veces la de ' + esc(t2)) : 'es menor que la de ' + esc(t2) + (d0 < 0 ? ' en más de ' + fx(-d0) + u : d0 > 0 ? ' + ' + fx(d0) + u : '');
+    if (m === 'pair') out += txt('Como la comparación se realiza en la misma unidad experimental, hay que trabajar con muestras apareadas.');
+    if (caso === 'III') out += txt('El objetivo es averiguar si las medias poblacionales difieren' + (d0 ? ' de ' + fx(d0) + u : '') + ', <span class="hyp">' + mu(t1) + ' ≠ ' + rhs + '</span>.');
+    else out += txt('El objetivo es poder probar que la media de ' + esc(t1) + ' ' + obj + ', <span class="hyp">' + mu(t1) + (caso === 'I' ? ' > ' : ' < ') + rhs + '</span>.' + (alpha === 0.05 && (pct || d0 !== 0) ? ' Como en el objetivo ya está estipulado detectar una diferencia, se utiliza un riesgo máximo del 5%.' : ''));
+    const sym = caso === 'I' ? ' ≤ ' : caso === 'II' ? ' ≥ ' : ' = ';
+    const d0s = pct ? 'δ₀* = 0' : 'δ₀ = ' + fx(d0);
+    const param = pct ? 'δ* = ' + mu(t1) + ' − ' + fx(h) + '·' + mu(t2) : 'δ = ' + mu(t1) + ' − ' + mu(t2);
+    out += txt('Se plantea la siguiente hipótesis nula: <span class="hyp">H₀) ' + mu(t1) + sym + rhs + '</span>, si se toma a la diferencia: <span class="hyp">' + param + '</span>, que es el parámetro de comparación que se quiere estudiar. Se plantea la siguiente hipótesis nula: <span class="hyp">H₀) ' + dl + sym + d0s + '</span>' + (caso === 'III' ? ' contra <span class="hyp">H₁) ' + dl + ' ≠ ' + d0s + '</span>' : '') + ', que es equivalente a: <span class="hyp">H₀) ' + mu(t1) + sym + rhs + '</span>.');
+    // Welch con h: ν* recalculado
+    if (m === 'welch' && pct) {
+      out += eq('El número de grados de libertad aproximado de Welch se calcula (con h): ν*<sub>AW</sub> = (' + Ss(t1) + '²/' + nn(t1) + ' + h²·' + Ss(t2) + '²/' + nn(t2) + ')² / [ (1/ν₁)(' + Ss(t1) + '²/' + nn(t1) + ')² + (1/ν₂)(h²·' + Ss(t2) + '²/' + nn(t2) + ')² ]',
+        'ν*<sub>AW</sub> = ' + fx(r.nuRaw), 'Se redondea para abajo: ν*<sub>AW</sub> = <b>' + r.nu + '</b>');
+    }
+    const symF = critFormula(m, t1, t2, pct ? 'h' : '', '', caso === 'III' ? '1−α/2' : '1−α');
+    const cn = critNum(m, C.p1, p2, h, r);
+    const d0txt = pct ? '' : fx(d0);
+    if (caso === 'III') {
+      out += eq('Los valores críticos se calculan: ' + dc + ' = ' + (pct ? '' : 'δ₀ ') + '∓ ' + symF,
+        dc + ' = ' + (pct ? '' : d0txt + ' ') + '∓ ' + cn[0] + ' = ' + (pct ? '' : d0txt + ' ') + '∓ ' + cn[1],
+        dc + '₁ = <b>' + fx(r.dc1) + '</b>' + u + ' ; ' + dc + '₂ = <b>' + fx(r.dc2) + '</b>' + u);
+    } else {
+      const sgn = caso === 'I' ? '+' : '−';
+      out += eq('El valor crítico se calcula: ' + dc + ' = ' + (pct ? (caso === 'I' ? '' : '− ') : 'δ₀ ' + sgn + ' ') + symF,
+        dc + ' = ' + (pct ? (caso === 'I' ? '' : '− ') : d0txt + ' ' + sgn + ' ') + cn[0] + ' = ' + (pct ? (caso === 'I' ? '' : '− ') : d0txt + ' ' + sgn + ' ') + cn[1],
+        dc + ' = <b>' + fx(r.dc) + '</b>' + u);
+    }
+    let dline;
+    if (m === 'pair') {
+      dline = pct ? 'd̄* = Σd<sub>i</sub>*/n con d<sub>i</sub>* = X' + sb(t1) + '<sub>i</sub> − ' + fx(h) + '·X' + sb(t2) + '<sub>i</sub> = <b>' + fx(r.d) + '</b>' + u + ' (S<sub>d*</sub> = ' + fd(C.p1.Sd) + ')'
+        : 'd̄ = <b>' + fx(r.d) + '</b>' + u;
+    } else {
+      dline = pct ? 'd* = ' + xb(t1) + ' − h·' + xb(t2) + ' = ' + fd(p1.mean) + ' − ' + fx(h) + '·' + fd(p2.mean) + ' = <b>' + fx(r.d) + '</b>' + u
+        : 'd = ' + xb(t1) + ' − ' + xb(t2) + ' = ' + fd(p1.mean) + ' − ' + par(p2.mean) + ' = <b>' + fx(r.d) + '</b>' + u;
+    }
+    out += txt('De los resultados muestrales se obtiene: ' + dline + '.');
+    const cmp = caso === 'III' ? (r.reject ? (r.d > r.dc2 ? dd + ' > ' + dc + '₂' : dd + ' < ' + dc + '₁') : dc + '₁ ≤ ' + dd + ' ≤ ' + dc + '₂')
+      : caso === 'I' ? (r.reject ? dd + ' > ' + dc : dd + ' ≤ ' + dc) : (r.reject ? dd + ' < ' + dc : dd + ' ≥ ' + dc);
+    let concl;
+    if (caso === 'III') concl = r.reject ? 'se puede asegurar que las medias poblacionales de ' + esc(t1) + ' y ' + esc(t2) + ' son diferentes' : 'no se puede asegurar que las medias poblacionales sean diferentes, se considera que son iguales';
+    else concl = (r.reject ? 'se puede asegurar que ' : 'no se puede asegurar que ') + 'la media de ' + esc(t1) + ' ' + obj;
+    out += verdict(r.reject, cmp + ' → ' + (r.reject ? 'se rechaza H₀' : 'no se rechaza H₀'));
+    out += txt('De manera que la hipótesis ' + (r.reject ? 'se rechaza' : 'no se rechaza') + ', por lo cual ' + concl + '.');
+    if (caso !== 'III' && r.d0 !== undefined && ((caso === 'I' && r.d < 0) || (caso === 'II' && r.d > 0)) && !pct && d0 === 0) out += warn('Ojo: la diferencia muestral va en contra de lo que se quiere probar. Revisá el orden de δ o el caso.');
+    return { html: out, r, C, h, d0, alpha, pct };
+  }
+  function renderKnownBeta(T) {
+    const box = $('knownBeta');
+    if (!T || !T.C || T.C.m !== 'known' || !T.r) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const { C, h, d0, alpha, pct, r } = T; const u = unitS(); let out = '';
+    $('lD1').innerHTML = (pct ? 'δ₁* (valor verdadero de μ₁ − h·μ₂)' : 'δ₁ (valor verdadero de μ₁ − μ₂)');
+    const d1 = P(S.d1), bet = PR(S.bet);
+    if (isFinite(d1)) {
+      const b = Core.betaKnown({ method: 'known', p1: C.p1, p2: C.p2, h, d0, caso: S.caso, alpha, d1 });
+      let f;
+      if (S.caso === 'I') f = 'β = P(d ≤ d<sub>c</sub> / δ = δ₁) = Φ[(d<sub>c</sub> − δ₁) / σ<sub>d</sub>] = Φ[(' + fx(b.dc) + ' − ' + par(d1) + ') / ' + fx(b.sd) + ']';
+      else if (S.caso === 'II') f = 'β = P(d ≥ d<sub>c</sub> / δ = δ₁) = 1 − Φ[(d<sub>c</sub> − δ₁) / σ<sub>d</sub>] = 1 − Φ[(' + fx(b.dc) + ' − ' + par(d1) + ') / ' + fx(b.sd) + ']';
+      else f = 'β = Φ[(d<sub>c2</sub> − δ₁)/σ<sub>d</sub>] − Φ[(d<sub>c1</sub> − δ₁)/σ<sub>d</sub>]';
+      out += eq(f, '', 'β = <b>' + fp(b.beta) + '</b> ; potencia 1 − β = <b>' + fp(1 - b.beta) + '</b>');
+      if (isFinite(bet) && bet > 0 && bet < 1) {
+        const nb = Core.nBetaKnown({ s1: C.p1.sigma, s2: C.p2.sigma, h, alpha, beta: bet, d0, d1, caso: S.caso });
+        out += eq('n = [ (Z(1−α) + Z(1−β)) / (δ₁ − δ₀) ]²·(' + sg(C.t1) + '² + ' + (h !== 1 ? 'h²·' : '') + sg(C.t2) + '²)',
+          'n = [ (' + fq(nb.za) + ' + ' + fq(nb.zb) + ') / (' + fx(d1) + ' − ' + par(d0) + ') ]²·' + fx(nb.v) + ' = ' + fx(nb.raw),
+          'n = <b>' + nb.n + '</b> en cada población');
+      }
+    } else out += '<p class="hint">Cargá δ₁ para calcular β.</p>';
+    $('outKB').innerHTML = out;
+  }
+
+  // ---------- 4 · estimación ----------
+  function renderEst(M, D) {
+    const C = ctx(M, D); const { m, p1, p2, t1, t2 } = C; const u = unitS();
+    if (!m) return '';
+    if (m === 'known' && !(isFinite(p1.sigma) && isFinite(p2.sigma))) return err('Faltan los σ.');
+    if (m !== 'pair' && !M.okMean) return err('Faltan las medias muestrales.');
+    const conf = PR(S.conf); if (!(conf > 0 && conf < 1)) return err('Revisá la confianza.');
+    const r = Core.deltaCI({ method: m, p1, p2, d: C.d, conf, tipo: S.ci });
+    const pTxt = S.ci === 'bi' ? '1−α/2' : '1−α';
+    const symF = critFormula(m, t1, t2, '', '', pTxt);
+    const cn = critNum(m, p1, p2, 1, Object.assign({}, r, { p: r.p, q: r.q }));
+    let out = txt('Si se toma al parámetro de comparación: <span class="hyp">δ = ' + mu(t1) + ' − ' + mu(t2) + '</span>. Para estimar ' + (S.ci === 'bi' ? 'dicha diferencia' : S.ci === 'min' ? 'la diferencia mínima' : 'la diferencia máxima') + ', se usa el siguiente concepto: <span class="hyp">' +
+      (S.ci === 'bi' ? 'P(A ≤ δ ≤ B) = 1 − α = ' + fp(conf) : S.ci === 'min' ? 'P(A ≤ δ) = 1 − α = ' + fp(conf) : 'P(δ ≤ B) = 1 − α = ' + fp(conf)) + '</span>. ' + (S.ci === 'bi' ? 'Los límites se calculan:' : 'El límite se calcula:'));
+    const dS = m === 'pair' ? 'd̄' : 'd';
+    if (S.ci === 'bi') out += eq('B; A = ' + dS + ' ± ' + symF, 'B; A = ' + fx(C.d) + ' ± ' + cn[0] + ' = ' + fx(C.d) + ' ± ' + fx(r.e),
+      'A = <b>' + fx(r.A) + '</b>' + u + ' ; B = <b>' + fx(r.B) + '</b>' + u + ' ; e = ' + fx(r.e) + u);
+    else if (S.ci === 'min') out += eq('A = ' + dS + ' − ' + symF, 'A = ' + fx(C.d) + ' − ' + cn[0] + ' = ' + fx(C.d) + ' − ' + fx(r.e), 'A = <b>' + fx(r.A) + '</b>' + u);
+    else out += eq('B = ' + dS + ' + ' + symF, 'B = ' + fx(C.d) + ' + ' + cn[0] + ' = ' + fx(C.d) + ' + ' + fx(r.e), 'B = <b>' + fx(r.B) + '</b>' + u);
+    const c100 = pc(conf);
+    if (S.ci === 'bi') {
+      out += txt('Se concluye que la diferencia entre las medias poblacionales estará comprendida entre ' + fx(r.A) + u + ' y ' + fx(r.B) + u + ', afirmándolo con un ' + c100 + ' de confianza, o sea: <span class="hyp">P(' + fx(r.A) + ' ≤ δ ≤ ' + fx(r.B) + ') = ' + fp(conf) + '</span>. ' +
+        (r.A > 0 ? 'Quiere decir que con ' + esc(t1) + ' se puede esperar un promedio mayor respecto de ' + esc(t2) + ' entre ' + fx(r.A) + u + ', como mínimo, y ' + fx(r.B) + u + ', como máximo. ' :
+          r.B < 0 ? 'Quiere decir que con ' + esc(t1) + ' se puede esperar un promedio menor respecto de ' + esc(t2) + ' entre ' + fx(-r.B) + u + ', como mínimo, y ' + fx(-r.A) + u + ', como máximo. ' :
+            'El intervalo contiene al cero: no se puede asegurar cuál de las dos medias es mayor. ') + 'Con un error de muestreo de e = ' + fx(r.e) + u + '.');
+    } else if (S.ci === 'min') {
+      out += txt('Se concluye que la diferencia mínima entre las medias poblacionales será ' + fx(r.A) + u + ', afirmándolo con un ' + c100 + ' de confianza, o sea: <span class="hyp">P(' + fx(r.A) + ' ≤ δ) = ' + fp(conf) + '</span>.' + (r.A > 0 ? ' Quiere decir que con ' + esc(t1) + ' se puede esperar un promedio mayor que con ' + esc(t2) + ' en ' + fx(r.A) + u + ' como mínimo.' : ''));
+    } else {
+      out += txt('Se concluye que la diferencia máxima entre las medias poblacionales será ' + fx(r.B) + u + ', afirmándolo con un ' + c100 + ' de confianza, o sea: <span class="hyp">P(δ ≤ ' + fx(r.B) + ') = ' + fp(conf) + '</span>.');
+    }
+    return out;
+  }
+
+  // ---------- 5 · porcentaje mínimo ----------
+  function renderH(M, D) {
+    const C = ctx(M, D); const { m, p1, p2, t1, t2 } = C; const u = unitS();
+    if (!m) return '';
+    if (m === 'known' && !(isFinite(p1.sigma) && isFinite(p2.sigma))) return err('Faltan los σ.');
+    if (m !== 'pair' && !M.okMean) return err('Faltan las medias muestrales.');
+    const alpha = PR(S.aH); if (!(alpha > 0 && alpha < 1)) return err('Revisá α.');
+    if (m === 'pair' && C.o.kind !== 'pairs') return err('En apareadas hacen falta los pares para armar d<sub>i</sub>* = x₁<sub>i</sub> − h·x₂<sub>i</sub>.');
+    if (m !== 'pair' && !(p1.mean > 0 && p2.mean > 0)) return err('El porcentaje requiere medias positivas.');
+    const res = m === 'pair' ? Core.hMin({ method: 'pair', x1: C.o.x1, x2: C.o.x2, alpha }) : Core.hMin({ method: m, p1, p2, alpha });
+    let out = txt('Si se toma al parámetro de comparación: <span class="hyp">δ* = ' + mu(t1) + ' − h·' + mu(t2) + '</span>, siendo h el valor del incremento porcentual mínimo que se quiere averiguar. Para estimar la diferencia porcentual mínima, se tiene que plantear la siguiente hipótesis nula: <span class="hyp">H₀) ' + mu(t1) + ' ≤ h·' + mu(t2) + '</span>, si se toma a la diferencia δ* que es el parámetro de comparación que se quiere estudiar: <span class="hyp">H₀) δ* ≤ δ₀* = 0</span>, que es equivalente a: <span class="hyp">H₀) ' + mu(t1) + ' ≤ h·' + mu(t2) + '</span>.');
+    const p = 1 - alpha, ptx = fp(p);
+    let critS, dS, ineq;
+    if (m === 'amal') {
+      const pa = Core.pooled(p1, p2), t = Core.tInv(p, pa.nu);
+      critS = 'd<sub>c</sub>* = t(1−α; ν)·S<sub>a</sub>·√(1/' + nn(t1) + ' + h²/' + nn(t2) + ') = t(' + ptx + '; ' + pa.nu + ')·' + fd(pa.Sa) + '·√(1/' + p1.n + ' + h²/' + p2.n + ') = ' + fq(t) + '·' + fd(pa.Sa) + '·√(1/' + p1.n + ' + h²/' + p2.n + ')';
+      ineq = fd(p1.mean) + ' − h·' + fd(p2.mean) + ' > ' + fq(t) + '·' + fd(pa.Sa) + '·√(1/' + p1.n + ' + h²/' + p2.n + ')';
+    } else if (m === 'known') {
+      const z = Core.normInv(p);
+      critS = 'd<sub>c</sub>* = Z(1−α)·√(' + sg(t1) + '²/' + nn(t1) + ' + h²·' + sg(t2) + '²/' + nn(t2) + ') = ' + fq(z) + '·√(' + fd(p1.sigma) + '²/' + p1.n + ' + h²·' + fd(p2.sigma) + '²/' + p2.n + ')';
+      ineq = fd(p1.mean) + ' − h·' + fd(p2.mean) + ' > ' + fq(z) + '·√(' + fd(p1.sigma) + '²/' + p1.n + ' + h²·' + fd(p2.sigma) + '²/' + p2.n + ')';
+    } else if (m === 'welch') {
+      critS = 'd<sub>c</sub>* = t(1−α; ν*<sub>AW</sub>)·√(' + Ss(t1) + '²/' + nn(t1) + ' + h²·' + Ss(t2) + '²/' + nn(t2) + ') = t(' + ptx + '; ν*<sub>AW</sub>)·√(' + fd(p1.S) + '²/' + p1.n + ' + h²·' + fd(p2.S) + '²/' + p2.n + '), dónde h es la incógnita. El número de grados de libertad aproximado de Welch también depende de h: ν*<sub>AW</sub> = (' + fd(p1.S) + '²/' + p1.n + ' + h²·' + fd(p2.S) + '²/' + p2.n + ')² / [ (1/' + (p1.n - 1) + ')(' + fd(p1.S) + '²/' + p1.n + ')² + (1/' + (p2.n - 1) + ')(h²·' + fd(p2.S) + '²/' + p2.n + ')² ]';
+      ineq = fd(p1.mean) + ' − h·' + fd(p2.mean) + ' > t(' + ptx + '; ν*<sub>AW</sub>)·√(' + fd(p1.S) + '²/' + p1.n + ' + h²·' + fd(p2.S) + '²/' + p2.n + ')';
+    } else {
+      critS = 'd<sub>c</sub>* = t(1−α; n−1)·S<sub>d*</sub>/√n, con d<sub>i</sub>* = X' + sb(t1) + '<sub>i</sub> − h·X' + sb(t2) + '<sub>i</sub> (S<sub>d*</sub> depende de h)';
+      ineq = 'd̄*(h) > t(' + ptx + '; ' + (C.o.n - 1) + ')·S<sub>d*</sub>(h)/√' + C.o.n;
+    }
+    dS = m === 'pair' ? 'd̄* = Σd<sub>i</sub>*/n' : 'd* = ' + xb(t1) + ' − h·' + xb(t2) + ' = ' + fd(p1.mean) + ' − h·' + fd(p2.mean);
+    out += txt('El valor crítico se calcularía: ' + critS + ', dónde h es la incógnita. De los resultados muestrales se obtendría: ' + dS + ', dónde h es la incógnita.');
+    out += txt('Si existe un incremento porcentual mínimo, se debería rechazar la hipótesis nula. O sea que se debe cumplir la siguiente condición de rechazo: d* > d<sub>c</sub>*, de manera que se tiene que cumplir la siguiente desigualdad:');
+    out += eq('', '<b>' + ineq + '</b>', '');
+    if (!res.ok) return out + err(res.why === 'nosig' ? 'Ni siquiera con h = 0 se rechaza H₀: no se puede garantizar un incremento. Revisá el orden de δ (paso 3).' : 'No se pudo resolver (revisá las medias).');
+    const hF = Math.floor(res.h * 1e4 + 1e-9) / 1e4;
+    if (res.quad) {
+      const q = res.quad;
+      out += '<details class="inner"><summary>Cómo resolver la inecuación a mano</summary>' +
+        txt('Igualando y elevando al cuadrado queda una ecuación de segundo grado en h: a·h² + b·h + c = 0, con a = ' + xb(t2) + '² − q²·k₂, b = −2·' + xb(t1) + '·' + xb(t2) + ', c = ' + xb(t1) + '² − q²·k₁ (q = ' + fq(q.q) + ', k₁ = ' + (m === 'amal' ? 'S<sub>a</sub>²/' + nn(t1) : sg(t1) + '²/' + nn(t1)) + ', k₂ = ' + (m === 'amal' ? 'S<sub>a</sub>²/' + nn(t2) : sg(t2) + '²/' + nn(t2)) + ').') +
+        eq('', 'a = ' + fx(q.a, 6) + ' ; b = ' + fx(q.b, 6) + ' ; c = ' + fx(q.c, 6), 'h₁ = ' + fx(q.r1) + ' ; h₂ = ' + fx(q.r2)) +
+        txt('Se toma la raíz menor (la otra corresponde a d* negativo, que no cumple la desigualdad).') + '</details>';
+    }
+    out += txt('Verificación con valores de h cercanos (el último que cumple es el resultado):');
+    // tabla de iteración
+    const hs = [hF - 0.01, hF - 0.001, hF, hF + 0.0001, hF + 0.001].filter(x => x > 0);
+    const rows = hs.map(hv => {
+      let dstar, dcs, nu, qv;
+      if (m === 'pair') { const q = Core.pairs(C.o.x1, C.o.x2, hv); nu = q.n - 1; qv = Core.tInv(p, nu); dstar = q.dbar; dcs = qv * q.Sd / Math.sqrt(q.n); }
+      else { const s = Core.sigmaD(m, p1, p2, hv); nu = s.nu; qv = Core.quant(s.dist, p, s.nu); dstar = p1.mean - hv * p2.mean; dcs = qv * s.sd; }
+      return '<tr class="' + (Math.abs(hv - hF) < 1e-12 ? 'hit' : '') + '"><td>' + fixed(hv, 4) + '</td>' + (m === 'welch' ? '<td>' + nu + '</td>' : '') + '<td>' + fq(qv) + '</td><td>' + fx(dstar) + '</td><td>' + fx(dcs) + '</td><td>' + (dstar > dcs ? '<span class="ok">sí</span>' : '<span class="no">no</span>') + '</td></tr>';
+    }).join('');
+    out += '<div class="tablewrap"><table class="mini"><thead><tr><th>h</th>' + (m === 'welch' ? '<th>ν*<sub>AW</sub></th>' : '') + '<th>' + (m === 'known' ? 'Z' : 't') + '</th><th>d*</th><th>d<sub>c</sub>*</th><th>d* > d<sub>c</sub>*</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    out += '<p class="big">h = ' + fixed(hF, 4) + ' → ' + fmt((hF - 1) * 100, 2) + '%</p>';
+    out += txt((m === 'welch' || m === 'pair' ? 'El procedimiento se realiza iterando con distintos valores de h, el valor que satisface es: ' : 'Resolvemos la inecuación y hallamos el valor de h que la satisface: ') + '<b>h = ' + fixed(hF, 4) + '</b>. Se puede estipular que el incremento porcentual mínimo garantizado de ' + esc(t1) + ' respecto de ' + esc(t2) + ' es del ' + fmt((hF - 1) * 100, 2) + '%.');
+    if (hF < 1) out += warn('h < 1: no se puede garantizar un incremento; lo que se garantiza es que μ₁ supera al ' + pc(hF) + ' de μ₂.');
+    return out;
+  }
+
+  // ---------- 6 · tamaño de muestra ----------
+  function renderN(M, D) {
+    const C = ctx(M, D); const { m, p1, p2, t1, t2 } = C; const u = unitS();
+    if (!m) return '';
+    if (m === 'known' && !(isFinite(p1.sigma) && isFinite(p2.sigma))) return err('Faltan los σ.');
+    const conf = PR(S.nConf); if (!(conf > 0 && conf < 1)) return err('Revisá la confianza.');
+    let e;
+    const cur = Core.deltaCI({ method: m, p1, p2, d: C.d || 0, conf, tipo: 'bi' });
+    let out = '';
+    if (S.nm === 'k') {
+      const k = P(S.nK); if (!(k > 0)) return err('Revisá por cuánto dividir el error.');
+      e = cur.e / k;
+      out += txt('El error de muestreo actual (confianza ' + pc(conf) + ') es e = ' + fx(cur.e) + u + '. Si se quiere reducir el error de la estimación ' + (k === 2 ? 'a la mitad' : k === 3 ? 'a la tercera parte' : 'dividiéndolo por ' + fx(k)) + ', o sea: e = ' + fx(cur.e) + ' / ' + fx(k) + ' = <b>' + fx(e) + '</b>' + u + ',');
+    } else {
+      e = P(S.nE); if (!(e > 0)) return err('Cargá el error deseado.');
+      out += txt('Para un error de muestreo e = <b>' + fx(e) + '</b>' + u + ',');
+    }
+    const r = Core.nError({ method: m, p1, p2, conf, e });
+    const pT = fp(1 - (1 - conf) / 2);
+    if (m === 'pair') out += txt('el cálculo del tamaño de muestra es:');
+    else out += txt('y considerando trabajar con el mismo tamaño de muestra en ambas poblaciones: n = ' + nn(t1) + ' = ' + nn(t2) + ', el cálculo del tamaño de muestra es:');
+    if (m === 'amal') out += eq('n = 2·[ t(1−α/2; 2n−2)·S<sub>a</sub> / e ]²', 'n = 2·[ t(' + pT + '; 2n−2)·' + fd(Core.pooled(p1, p2).Sa) + ' / ' + fx(e) + ' ]² = ?', '');
+    if (m === 'welch') out += eq('n = [ t(1−α/2; ν<sub>AW</sub>) / e ]²·(' + Ss(t1) + '² + ' + Ss(t2) + '²) , con ν<sub>AW</sub> = (n − 1)·(' + Ss(t1) + '² + ' + Ss(t2) + '²)² / (' + Ss(t1) + '⁴ + ' + Ss(t2) + '⁴) (redondeado para abajo)',
+      'n = [ t(' + pT + '; ν<sub>AW</sub>) / ' + fx(e) + ' ]²·(' + fd(p1.S) + '² + ' + fd(p2.S) + '²) = ?', '');
+    if (m === 'pair') out += eq('n = [ t(1−α/2; n−1)·S<sub>d</sub> / e ]²', 'n = [ t(' + pT + '; n−1)·' + fd(p1.Sd) + ' / ' + fx(e) + ' ]² = ?', '');
+    if (m === 'known') {
+      out += eq('n = [ Z(1−α/2) / e ]²·(' + sg(t1) + '² + ' + sg(t2) + '²)', 'n = [ ' + fq(r.q) + ' / ' + fx(e) + ' ]²·(' + fd(p1.sigma) + '² + ' + fd(p2.sigma) + '²) = ' + fx(r.val), 'n = <b>' + r.n + '</b>');
+    } else {
+      if (!r.ok) return out + err('No se encontró n.');
+      out += txt('Como el valor de la distribución t de Student depende del tamaño de la muestra' + (m === 'welch' ? ' (a través de ν<sub>AW</sub>)' : '') + ', se debe iterar con distintos valores de n para llegar al resultado:');
+      out += '<div class="tablewrap"><table class="mini"><thead><tr><th>n</th><th>ν</th><th>t</th><th>n calculado</th><th>¿alcanza?</th></tr></thead><tbody>' +
+        r.rows.map(x => '<tr class="' + (x.n === r.n ? 'hit' : '') + '"><td>' + x.n + '</td><td>' + x.nu + '</td><td>' + fq(x.q) + '</td><td>' + fx(x.val, 2) + '</td><td>' + (x.ok ? '<span class="ok">sí</span>' : '<span class="no">no</span>') + '</td></tr>').join('') +
+        '</tbody></table></div>';
+    }
+    const n = r.n;
+    if (m === 'pair') {
+      const more = n - p1.n;
+      out += txt('El resultado se obtiene con n = <b>' + n + '</b>. Se necesitan un total de ' + n + ' unidades experimentales' + (more > 0 ? ', o sea que se necesitarán incluir ' + more + ' más.' : '.'));
+    } else {
+      const m1 = n - p1.n, m2 = n - p2.n;
+      const mm = [m1 > 0 ? m1 + ' más de ' + esc(t1) : null, m2 > 0 ? m2 + ' más de ' + esc(t2) : null].filter(Boolean);
+      out += txt('El resultado se obtiene con n = <b>' + n + '</b>. Se necesitan un total de ' + n + ' de cada población' + (mm.length ? ', o sea que se necesitarán incluir ' + mm.join(' y ') + '.' : '.'));
+    }
+    out += '<p class="big">n = ' + n + ' en cada población</p>';
+    return out;
+  }
+
+  // ---------- 7 · Tema IV ----------
+  function phiPops(M) {
+    const [A, B] = M.pops; let iN;
+    if (S.phiOrd === '01') iN = 0; else if (S.phiOrd === '10') iN = 1; else iN = A.S >= B.S ? 0 : 1;
+    return [M.pops[iN], M.pops[1 - iN]];
+  }
+  function phiIn(str) { // devuelve φ (escala desvío) desde el input según la escala elegida
+    const v = P(str); if (!(v > 0)) return NaN;
+    return S.phiSc === 'var' ? Math.sqrt(v) : v;
+  }
+  function renderPhi(M) {
+    const [N, D] = phiPops(M); const tN = N.name, tD = D.name;
+    const nn_ = N.n - 1, nd = D.n - 1; const j = N.S / D.S, j2 = j * j;
+    const outs = {};
+    $('lPhi0').innerHTML = S.phiSc === 'var' ? 'φ₀² (varianzas)' : 'φ₀ (desvíos)';
+    $('lPhi1').innerHTML = S.phiSc === 'var' ? 'φ₁² (valor verdadero)' : 'φ₁ (valor verdadero)';
+    // ensayo
+    const phi0 = phiIn(S.phi0), alpha = PR(S.phiA), caso = S.phiCaso;
+    let o = '';
+    if (!(phi0 > 0)) o = err('Cargá φ₀.'); else if (!(alpha > 0 && alpha < 1)) o = err('Revisá α.');
+    else {
+      const r = Core.phiTest({ j2, nn: nn_, nd, phi0, caso, alpha });
+      const scl = S.phiSc === 'var' ? 'la varianza' : 'el desvío';
+      const pp = phi0 > 1 ? (S.phiSc === 'var' ? pc(phi0 * phi0 - 1) : pc(phi0 - 1)) : (S.phiSc === 'var' ? pc(1 - phi0 * phi0) : pc(1 - phi0));
+      const rel = S.phiSc === 'var' ? fx(phi0 * phi0) + '·' + sg(tD) + '²' : fx(phi0) + '·' + sg(tD);
+      const lhs = S.phiSc === 'var' ? sg(tN) + '²' : sg(tN);
+      let obj;
+      if (caso === 'I') obj = 'probar que ' + scl + ' de ' + esc(tN) + ' es mayor que ' + (S.phiSc === 'var' ? 'la' : 'el') + ' de ' + esc(tD) + (phi0 > 1 ? ' en más de un ' + pp : '');
+      else if (caso === 'II') obj = 'probar que ' + scl + ' de ' + esc(tN) + ' es menor que ' + (S.phiSc === 'var' ? 'la' : 'el') + ' de ' + esc(tD) + (phi0 < 1 ? ' en más de un ' + pp : '');
+      else obj = 'averiguar si los desvíos son distintos';
+      const sym = caso === 'I' ? ' ≤ ' : caso === 'II' ? ' ≥ ' : ' = ';
+      o += txt('Como el objeto de ensayo es ' + obj + ', la hipótesis que se ensaya es: <span class="hyp">H₀) ' + lhs + sym + rel + '</span>, si se toma a la relación: <span class="hyp">φ = ' + sg(tN) + ' / ' + sg(tD) + '</span>, que es el parámetro de comparación que se quiere estudiar. Se plantea la siguiente hipótesis nula: <span class="hyp">H₀) φ' + sym + 'φ₀ = ' + fx(phi0) + '</span>' + (caso === 'III' ? ' contra <span class="hyp">H₁) φ ≠ φ₀</span>' : '') + ', que es equivalente a: <span class="hyp">H₀) φ²' + sym + 'φ₀² = ' + fx(phi0 * phi0) + '</span> y es equivalente a: <span class="hyp">H₀) ' + lhs + sym + rel + '</span>.');
+      if (caso === 'III') {
+        o += eq('Los valores críticos se calculan: j²<sub>c1</sub> = φ₀²·F(α/2; ν<sub>n</sub>; ν<sub>d</sub>) ; j²<sub>c2</sub> = φ₀²·F(1−α/2; ν<sub>n</sub>; ν<sub>d</sub>)',
+          'j²<sub>c1</sub> = ' + fx(phi0 * phi0) + '·F(' + fp(r.pL) + '; ' + nn_ + '; ' + nd + ') = ' + fx(phi0 * phi0) + '·' + fq(r.FL) + ' ; j²<sub>c2</sub> = ' + fx(phi0 * phi0) + '·F(' + fp(r.pU) + '; ' + nn_ + '; ' + nd + ') = ' + fx(phi0 * phi0) + '·' + fq(r.FU),
+          'j²<sub>c1</sub> = <b>' + fx(r.j2c1) + '</b> ; j²<sub>c2</sub> = <b>' + fx(r.j2c2) + '</b>');
+      } else {
+        const pq = caso === 'I' ? '1−α' : 'α';
+        o += eq('El valor crítico se calcula: j<sub>c</sub> = φ₀·√F(' + pq + '; ν<sub>n</sub>; ν<sub>d</sub>)',
+          'j<sub>c</sub> = ' + fx(phi0) + '·√F(' + fp(r.p) + '; ' + nn_ + '; ' + nd + ') = ' + fx(phi0) + '·√' + fq(r.F) + ' = <b>' + fx(r.jc) + '</b>  o  j²<sub>c</sub> = <b>' + fx(r.j2c) + '</b>', '');
+      }
+      o += txt('De los resultados muestrales obtenemos: j = ' + Ss(tN) + ' / ' + Ss(tD) + ' = ' + fd(N.S) + ' / ' + fd(D.S) + ' = <b>' + fx(j) + '</b> → j² = <b>' + fx(j2) + '</b>.');
+      const cmp = caso === 'III' ? (r.reject ? 'j² fuera de [j²<sub>c1</sub>; j²<sub>c2</sub>]' : 'j²<sub>c1</sub> ≤ j² ≤ j²<sub>c2</sub>') : caso === 'I' ? (r.reject ? 'j > j<sub>c</sub>' : 'j ≤ j<sub>c</sub>') : (r.reject ? 'j < j<sub>c</sub>' : 'j ≥ j<sub>c</sub>');
+      o += verdict(r.reject, cmp + ' → ' + (r.reject ? 'se rechaza H₀' : 'no se rechaza H₀'));
+      o += txt('De manera que la hipótesis ' + (r.reject ? 'se rechaza, por lo cual se puede ' : 'no se rechaza, por lo cual no se puede ') + (caso === 'III' ? 'asegurar que los desvíos poblacionales son distintos.' : obj.replace('probar que', 'probar que') + '.'));
+      outs.test = r;
+    }
+    $('outPT').innerHTML = o;
+    // β y n
+    let ob = '';
+    const phi1 = phiIn(S.phi1), bet = PR(S.phiB);
+    if (outs.test && caso !== 'III' && phi1 > 0) {
+      const b = Core.phiBeta({ nn: nn_, nd, phi0, phi1, caso, alpha });
+      if (caso === 'I') ob += eq('β = P( j²/φ₀² ≤ F(1−α; ν<sub>n</sub>; ν<sub>d</sub>) / φ² = φ₁² ) = FF( φ₀²/φ₁²·F(1−α; ν<sub>n</sub>; ν<sub>d</sub>) / ν<sub>n</sub>; ν<sub>d</sub> )',
+        'β = FF( ' + fx(phi0 * phi0) + '/' + fx(phi1 * phi1) + '·' + fq(b.F) + ' / ' + nn_ + '; ' + nd + ' ) = FF( ' + fx(b.x) + ' )', 'β = <b>' + fp(b.beta) + '</b> ; potencia 1 − β = <b>' + fp(1 - b.beta) + '</b>');
+      else ob += eq('β = P( j²/φ₀² ≥ F(α; ν<sub>n</sub>; ν<sub>d</sub>) / φ² = φ₁² ) = 1 − FF( φ₀²/φ₁²·F(α; ν<sub>n</sub>; ν<sub>d</sub>) / ν<sub>n</sub>; ν<sub>d</sub> )',
+        'β = 1 − FF( ' + fx(phi0 * phi0) + '/' + fx(phi1 * phi1) + '·' + fq(b.F) + ' / ' + nn_ + '; ' + nd + ' ) = 1 − FF( ' + fx(b.x) + ' )', 'β = <b>' + fp(b.beta) + '</b> ; potencia 1 − β = <b>' + fp(1 - b.beta) + '</b>');
+      if ((caso === 'I' && phi1 <= phi0) || (caso === 'II' && phi1 >= phi0)) ob += warn('φ₁ tendría que estar del lado de H₁ (caso I: φ₁ > φ₀; caso II: φ₁ < φ₀).');
+      if (bet > 0 && bet < 1 && phi1 !== phi0) {
+        const nb = Core.phiNBeta({ phi0, phi1, alpha, beta: bet });
+        if (!nb.ok) ob += err('No se encontró ν (φ₁ demasiado cerca de φ₀).'); else {
+        ob += txt('Si para φ₁ = ' + fx(phi1) + ' se quiere que la probabilidad valga β = ' + fp(bet) + ' y se considera el mismo tamaño de muestra en ambas poblaciones, el cálculo es: n = ν + 1, y el valor de ν se calcula:');
+        ob += eq('ν = 4·√R·[ t(1−α; ν) + √R·t(1−β; ν) ]·[ √R·t(1−α; ν) + t(1−β; ν) ] / (R − 1)² , R = ' + (caso === 'I' ? 'φ₁²/φ₀²' : 'φ₀²/φ₁²'),
+          'R = ' + (caso === 'I' ? fx(phi1 * phi1) + '/' + fx(phi0 * phi0) : fx(phi0 * phi0) + '/' + fx(phi1 * phi1)) + ' = <b>' + fx(nb.R) + '</b> → ν = 4·' + fx(nb.sR) + '·[ t(' + fp(1 - alpha) + '; ν) + ' + fx(nb.sR) + '·t(' + fp(1 - bet) + '; ν) ]·[ ' + fx(nb.sR) + '·t(' + fp(1 - alpha) + '; ν) + t(' + fp(1 - bet) + '; ν) ] / (' + fx(nb.R) + ' − 1)² = ?', '');
+        ob += '<div class="tablewrap"><table class="mini"><thead><tr><th>ν</th><th>t(1−α)</th><th>t(1−β)</th><th>ν calculado</th><th>¿alcanza?</th></tr></thead><tbody>' +
+          nb.rows.map(x => '<tr class="' + (x.nu === nb.nu ? 'hit' : '') + '"><td>' + x.nu + '</td><td>' + fq(x.ta) + '</td><td>' + fq(x.tb) + '</td><td>' + fx(x.val, 2) + '</td><td>' + (x.ok ? '<span class="ok">sí</span>' : '<span class="no">no</span>') + '</td></tr>').join('') + '</tbody></table></div>';
+        ob += txt('Iterando con valores de ν, se llega al siguiente resultado: ν = ' + nb.nu + ' → n = ' + nn(tN) + ' = ' + nn(tD) + ' = <b>' + nb.n + '</b>.');
+        ob += '<p class="big">n = ' + nb.n + ' en cada población</p>';
+        }
+      }
+    } else if (caso === 'III') ob = '<p class="hint">Para el caso bilateral la teoría no desarrolla β ni n.</p>';
+    else ob = '<p class="hint">Cargá φ₁ para calcular β (y β deseado para n).</p>';
+    $('outPB').innerHTML = ob;
+    // estimación
+    let oe = '';
+    const conf = PR(S.phiConf);
+    let ci = null;
+    if (conf > 0 && conf < 1) {
+      ci = Core.phiCI({ j2, nn: nn_, nd, conf });
+      const a = 1 - conf;
+      oe += txt('La relación que se quiere estimar es: <span class="hyp">φ = ' + sg(tN) + ' / ' + sg(tD) + '</span>, se usa el siguiente concepto: <span class="hyp">P(A′ ≤ φ ≤ B′) = 1 − α = ' + fp(conf) + '</span>. Los límites se calculan:');
+      oe += eq('A′ = √[ j² / F(1−α/2; ν<sub>n</sub>; ν<sub>d</sub>) ] ; B′ = √[ j² / F(α/2; ν<sub>n</sub>; ν<sub>d</sub>) ]',
+        'A′ = √[ ' + fx(j2) + ' / F(' + fp(1 - a / 2) + '; ' + nn_ + '; ' + nd + ') ] = √( ' + fx(j2) + ' / ' + fq(ci.FU) + ' ) ; B′ = √[ ' + fx(j2) + ' / F(' + fp(a / 2) + '; ' + nn_ + '; ' + nd + ') ] = √( ' + fx(j2) + ' / ' + fq(ci.FL) + ' )',
+        'A′ = <b>' + fx(ci.A) + '</b> ; B′ = <b>' + fx(ci.B) + '</b>');
+      oe += txt('Los límites de la relación entre los desvíos se encontrarán entre ' + fx(ci.A) + ' y ' + fx(ci.B) + ', afirmándolo con un ' + pc(conf) + ' de confianza. Para la relación entre las varianzas φ² = ' + sg(tN) + '²/' + sg(tD) + '²: entre <b>' + fx(ci.A2) + '</b> y <b>' + fx(ci.B2) + '</b>.');
+      oe += txt('Si se invierte la relación (φ = ' + sg(tD) + '/' + sg(tN) + '): desvíos entre ' + fx(1 / ci.B) + ' y ' + fx(1 / ci.A) + ' ; varianzas entre ' + fx(1 / ci.B2) + ' y ' + fx(1 / ci.A2) + '.');
+      oe += txt('Relación entre límites: R = B/A = ' + fx(ci.R) + ' (varianzas) ; R′ = B′/A′ = ' + fx(ci.Rp) + ' (desvíos).');
+    } else oe = err('Revisá la confianza.');
+    $('outPE').innerHTML = oe;
+    // n estimación
+    let on = '';
+    if (ci) {
+      let Rw;
+      if (S.pnm === 'k') { const k = P(S.phiNk); if (k > 0) Rw = (S.pns === 'var' ? ci.R : ci.Rp) / k; }
+      else Rw = P(S.phiNv);
+      if (!(Rw > 1)) on = err(S.pnm === 'k' ? 'La relación buscada tiene que ser mayor que 1.' : 'Cargá la relación deseada (mayor que 1).');
+      else {
+        const Rvar = S.pns === 'var' ? Rw : Rw * Rw;
+        const ne = Core.phiNEst({ R: Rvar, conf });
+        if (!ne.ok) { $('outPN').innerHTML = err('No se encontró ν (relación demasiado cercana a 1).'); return; }
+        if (S.pnm === 'k') on += txt('Si se quiere reducir la relación entre límites de la estimación anterior ' + (P(S.phiNk) === 2 ? 'a la mitad' : 'dividiéndola por ' + fx(P(S.phiNk))) + ' y considerando trabajar con el mismo tamaño de muestra en ambas poblaciones: ' + (S.pns === 'var' ? 'R = ' + fx(ci.R) + ' / ' + fx(P(S.phiNk)) + ' = <b>' + fx(Rw) + '</b>.' : 'R′ = ' + fx(ci.Rp) + ' / ' + fx(P(S.phiNk)) + ' = ' + fx(Rw) + ', entonces la relación usada es: R = R′² = <b>' + fx(Rvar) + '</b>.'));
+        else on += txt('Para una relación entre límites ' + (S.pns === 'var' ? 'R = <b>' + fx(Rvar) + '</b>' : 'R′ = ' + fx(Rw) + ' → R = R′² = <b>' + fx(Rvar) + '</b>') + ', considerando el mismo tamaño de muestra en ambas poblaciones:');
+        on += eq('ν = 4·t²(1−α/2; ν)·√R / (√R − 1)² , n = ν + 1', 'ν = 4·t²(' + fp(ne.p) + '; ν)·√' + fx(Rvar) + ' / (√' + fx(Rvar) + ' − 1)² = ?', '');
+        on += '<div class="tablewrap"><table class="mini"><thead><tr><th>ν</th><th>t</th><th>ν calculado</th><th>¿alcanza?</th></tr></thead><tbody>' +
+          ne.rows.map(x => '<tr class="' + (x.nu === ne.nu ? 'hit' : '') + '"><td>' + x.nu + '</td><td>' + fq(x.t) + '</td><td>' + fx(x.val, 2) + '</td><td>' + (x.ok ? '<span class="ok">sí</span>' : '<span class="no">no</span>') + '</td></tr>').join('') + '</tbody></table></div>';
+        on += txt('Iterando con distintos valores de ν, obtenemos: ν = ' + ne.nu + '. Como n = ν + 1: n = <b>' + ne.n + '</b> de cada población.');
+        on += '<p class="big">n = ' + ne.n + ' en cada población</p>';
+      }
+    }
+    $('outPN').innerHTML = on;
+  }
+
+  // ---------- render ----------
+  function vis(id, show) { $(id).classList.toggle('hidden', !show); }
+  function render() {
+    const nm = names();
+    ['hv', 'hg', 'hr', 'hp'].forEach(p => { $(p + '0').textContent = nm[0]; $(p + '1').textContent = nm[1]; });
+    $('ls0').innerHTML = 'σ' + sb(nm[0]); $('ls1').innerHTML = 'σ' + sb(nm[1]);
+    $('lpd').innerHTML = 'd̄ = x̄' + sb(nm[0]) + ' − x̄' + sb(nm[1]);
+    fillOrdSelects();
+    const ind = S.tipo === 'ind';
+    vis('indBox', ind); vis('pairBox', !ind);
+    vis('modeVal', S.modo === 'val'); vis('modeGrp', S.modo === 'grp'); vis('modeRes', S.modo === 'res');
+    vis('modePairs', S.modoP === 'pairs'); vis('modePRes', S.modoP === 'res');
+    vis('cF', ind); vis('cP', ind); vis('rowMet', ind); vis('rowOrdP', !ind);
+    vis('wD0', S.tt === 'dif'); vis('wH', S.tt === 'pct');
+    vis('wNK', S.nm === 'k'); vis('wNE', S.nm === 'e');
+    vis('wPNK', S.pnm === 'k'); vis('wPNV', S.pnm === 'v');
+    $('hintTipo').textContent = ind ? 'Dos muestras de poblaciones distintas (ej. dos máquinas, dos procesos).' : 'Cada unidad experimental se mide con ambos tratamientos (mismo trabajador, misma muestra…): no se hace F previo.';
+    $('hintT').innerHTML = S.tt === 'pct' ? '«Supera en un 10% como mínimo» → h = 1,10 y caso I. «Disminuyó más de un 30%» → h = 0,70 y caso II.' : '«Supera en más de 100 km» → δ₀ = 0,1 (en miles de km) y caso I. Para «¿difieren?» la guía (ej. 21) pone primero la mayor media y usa el caso I.';
+
+    const M = readData();
+    $('dataMsg').innerHTML = M.msgs.length ? M.msgs.map(warn).join('') : '';
+    $('tagData').textContent = ind ? (M.pops ? M.pops.map(p => p.name + ': n=' + (p.n || 0)).join(' · ') : '') : ('n = ' + (M.pair.n || 0));
+    const outIds = ['outProc', 'outF', 'outT', 'outE', 'outH', 'outN'];
+    if (!M.ok) {
+      outIds.forEach(id => $(id).innerHTML = '');
+      $('outProc').innerHTML = '<p class="hint">Cargá los datos para empezar.</p>';
+      ['outPT', 'outPB', 'outPE', 'outPN'].forEach(id => $(id).innerHTML = '');
+      $('knownBeta').classList.add('hidden');
+      $('tagF').textContent = ''; $('tagT').textContent = '';
+      return;
+    }
+    $('outProc').innerHTML = renderProc(M);
+    let D = { met: 'pair' };
+    if (ind) {
+      D = decideMethod(M);
+      $('outF').innerHTML = D.html;
+      $('tagF').textContent = D.auto ? metName(D.auto) : '';
+      renderPhi(M);
+    }
+    const T = renderTest(M, D);
+    $('outT').innerHTML = typeof T === 'string' ? T : T.html;
+    $('tagT').textContent = typeof T === 'string' ? '' : (T.r.reject ? 'se rechaza H₀' : 'no se rechaza H₀');
+    renderKnownBeta(typeof T === 'string' ? null : T);
+    $('outE').innerHTML = renderEst(M, D);
+    $('outH').innerHTML = renderH(M, D);
+    $('outN').innerHTML = renderN(M, D);
+  }
+  let timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 150); }
+
+  // ---------- ejemplos ----------
+  const EX = {
+    v1: { tipo: 'ind', modo: 'val', nm0: 'Viejo', nm1: 'Nuevo', unit: 'p.p.b.', vals: [['6','4','5','5','6','5','5','6','4','6','7','4'], ['2','1','2','2','1','0','3','2','1','0','1','3']], tt: 'dif', d0: '0', caso: 'I', a: '0,01', conf: '0,90', ci: 'bi', nConf: '0,90', nm: 'k', nK: '2', ord: 'auto', met: 'auto', sg0: '', sg1: '' },
+    v3: { tipo: 'ind', modo: 'res', nm0: 'CR', nm1: 'SR', unit: 'm', rn0: '4', rx0: '1470', rs0: '132', rn1: '16', rx1: '1208', rs1: '354', tt: 'dif', d0: '0', caso: 'I', a: '0,05', conf: '0,90', ci: 'bi', nConf: '0,90', nm: 'k', nK: '2', aH: '0,05', ord: 'auto', met: 'auto', sg0: '', sg1: '' },
+    v6: { tipo: 'ind', modo: 'grp', nm0: 'A', nm1: 'B', unit: 'miles de km', grp: [[['1,2','1,3','8'],['1,3','1,4','12'],['1,4','1,5','14'],['1,5','1,6','26'],['1,6','1,7','19'],['1,7','1,8','8'],['1,8','1,9','3']], [['1,6','1,7','8'],['1,7','1,8','13'],['1,8','1,9','14'],['1,9','2','30'],['2','2,1','10'],['2,1','2,2','9'],['2,2','2,3','6']]], tt: 'dif', d0: '0,1', caso: 'I', a: '0,05', conf: '0,95', ci: 'min', aH: '0,05', ord: 'auto', met: 'auto', sg0: '', sg1: '' },
+    v17: { tipo: 'pair', modoP: 'pairs', nm0: 'Actual', nm1: 'Propuesto', unit: 'min', pr: [['38','30'],['32','32'],['41','34'],['35','37'],['42','35'],['32','26'],['45','38'],['37','32']], tt: 'dif', d0: '2', caso: 'I', a: '0,05', conf: '0,90', ci: 'bi', nConf: '0,90', nm: 'k', nK: '3', ordP: 'auto' },
+    v21: { tipo: 'ind', modo: 'val', nm0: 'A', nm1: 'B', unit: 'cm³', vals: [['16,03','16,01','16,04','15,96','16,05','15,98','16,05','16,02','16,02','15,99'], ['16,02','16,03','15,97','16,04','15,96','16,02','16,01','16,01','15,99','16,00']], sg0: '0,015', sg1: '0,018', aSig: '0,05', tt: 'dif', d0: '0', caso: 'I', a: '0,05', ord: 'auto', met: 'auto' },
+    iv2: { tipo: 'ind', modo: 'res', nm0: 'P', nm1: 'A', unit: 'mm', rn0: '13', rx0: '', rs0: '0,06', rn1: '21', rx1: '', rs1: '0,084', phiOrd: '01', phiSc: 'sd', phi0: '0,8', phiCaso: 'II', phiA: '0,10', phi1: '0,7', phiB: '0,05', phiConf: '0,90', pns: 'sd', pnm: 'k', phiNk: '2', sg0: '', sg1: '' },
+    iv3: { tipo: 'ind', modo: 'res', nm0: 'LP', nm1: 'Ca', unit: 'kg', rn0: '50', rx0: '428', rs0: '12', rn1: '50', rx1: '432', rs1: '18', phiOrd: '10', phiSc: 'sd', phi0: '1', phiCaso: 'I', phiA: '0,05', phi1: '1,2', phiB: '0,10', phiConf: '0,90', pns: 'sd', pnm: 'v', phiNv: '1,5', sg0: '', sg1: '' }
+  };
+  function syncInputs() { document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; el.value = S[k] !== undefined ? S[k] : ''; }); }
+  function rebuildTables() { buildValRows(); buildPairRows(); buildGrpRows(0); buildGrpRows(1); if (String(S.sg0 || '').trim() || String(S.sg1 || '').trim()) $('dSig').open = true; }
+  $('exSel').addEventListener('change', e => {
+    const ex = EX[e.target.value]; if (!ex) return;
+    S = Object.assign({}, DEF, JSON.parse(JSON.stringify(ex)));
+    save(); syncInputs(); paintSeg(); rebuildTables(); render();
+    e.target.value = '';
+  });
+  $('btnClear').addEventListener('click', () => {
+    if (!confirmClear()) return;
+    Object.assign(S, { vals: [[], []], grp: [[], []], pr: [], rn0: '', rx0: '', rs0: '', rn1: '', rx1: '', rs1: '', sg0: '', sg1: '', pn: '', pd: '', psd: '' });
+    save(); syncInputs(); rebuildTables(); render();
+  });
+  let clearArmed = 0;
+  function confirmClear() { // sin diálogos: hay que tocar dos veces
+    const b = $('btnClear'); const now = Date.now();
+    if (now - clearArmed < 3000) { b.textContent = 'Borrar datos'; clearArmed = 0; return true; }
+    clearArmed = now; b.textContent = 'Tocá de nuevo para borrar'; setTimeout(() => { b.textContent = 'Borrar datos'; }, 3000); return false;
+  }
+
+  paintSeg(); rebuildTables(); render();
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+</script>
+</body>
+</html>
